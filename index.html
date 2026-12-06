@@ -144,8 +144,8 @@
   <!-- Main Container -->
   <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 py-5 sm:py-8 space-y-6">
 
-    <!-- ==================== HEADER POSTER UTAMA ==================== -->
-    <header class="relative overflow-hidden rounded-3xl border-[3.5px] border-[#1e1035] bg-gradient-to-r from-[#7c3aed] via-[#9333ea] to-[#06b6d4] p-4 sm:p-7 shadow-[0_9px_0_#1e1035]">
+    <!-- ==================== HEADER POSTER UTAMA (DIPAPARKAN UNTUK PENSYARAH SAHAJA) ==================== -->
+    <header id="mainPosterHeader" class="hidden relative overflow-hidden rounded-3xl border-[3.5px] border-[#1e1035] bg-gradient-to-r from-[#7c3aed] via-[#9333ea] to-[#06b6d4] p-4 sm:p-7 shadow-[0_9px_0_#1e1035]">
       <!-- Dekorasi Sudut Poster -->
       <div class="hidden md:flex items-center justify-center w-14 h-14 rounded-2xl bg-yellow-300 border-[3px] border-[#1e1035] shadow-[0_4px_0_#1e1035] rotate-[-6deg] shrink-0">
         <svg class="w-8 h-8 text-[#1e1035]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
@@ -201,6 +201,17 @@
 
     <!-- ==================== PAPARAN PELAJAR (LALAI) ==================== -->
     <section id="studentViewSection" class="space-y-6">
+      <div class="flex justify-end">
+        <button
+          id="btnStudentQuickLecturerAccess"
+          type="button"
+          onclick="openLecturerAuthModal()"
+          class="poster-btn px-3.5 py-2 rounded-xl bg-[#facc15] text-[#1e1035] font-extrabold text-xs cursor-pointer"
+        >
+          Akses Admin / Pensyarah
+        </button>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
 
         <!-- Borang Penghantaran Pelajar -->
@@ -842,6 +853,7 @@
      */
     function enforceDefaultStudentView() {
       isLecturerAuthenticated = false;
+      document.getElementById('mainPosterHeader').classList.add('hidden');
       document.getElementById('lecturerDashboardSection').classList.add('hidden');
       document.getElementById('studentViewSection').classList.remove('hidden');
       document.getElementById('btnLogoutLecturer').classList.add('hidden');
@@ -945,6 +957,7 @@
      * Menukar kembali ke paparan pelajar.
      */
     function switchToStudentView() {
+      document.getElementById('mainPosterHeader').classList.add('hidden');
       document.getElementById('lecturerDashboardSection').classList.add('hidden');
       document.getElementById('studentViewSection').classList.remove('hidden');
       renderStudentView();
@@ -1000,6 +1013,7 @@
      * Memaparkan bahagian dashboard pensyarah.
      */
     function showLecturerDashboard() {
+      document.getElementById('mainPosterHeader').classList.remove('hidden');
       document.getElementById('studentViewSection').classList.add('hidden');
       document.getElementById('lecturerDashboardSection').classList.remove('hidden');
       document.getElementById('btnLogoutLecturer').classList.remove('hidden');
