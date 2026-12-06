@@ -546,6 +546,13 @@
                   </button>
                   <button
                     type="button"
+                    onclick="downloadQRCode()"
+                    class="poster-btn bg-amber-300 text-[#1e1035] text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer"
+                  >
+                    ⬇ Muat Turun QR
+                  </button>
+                  <button
+                    type="button"
                     onclick="openStudentModalFromLecturer()"
                     class="poster-btn bg-lime-400 text-[#1e1035] text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer"
                   >
@@ -908,20 +915,12 @@
     let isLecturerAuthenticated = false;
 
     /**
-     * Pemasa pengesahan klik dua kali untuk memadam semua data tanpa confirm().
+     * Pemboleh ubah pengesahan klik dua kali (elak confirm() yang disekat).
      */
-    let resetConfirmTimer = null;
     let isResetArmed = false;
-
-    /**
-     * Pemasa pengesahan klik dua kali untuk memadam satu latihan/tugasan tertentu.
-     */
+    let resetConfirmTimer = null;
     let armedDeleteAssignmentId = '';
     let deleteAssignmentTimer = null;
-
-    /**
-     * Pemasa pengesahan klik dua kali untuk memadam seorang pelajar tertentu.
-     */
     let armedDeleteStudentId = '';
     let deleteStudentTimer = null;
 
@@ -1058,7 +1057,11 @@
     function setDefaultTodayDate() {
       const dateEl = document.getElementById('subDate');
       if (dateEl && !dateEl.value) {
-        dateEl.value = getTodayIsoDate();
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        dateEl.value = `${yyyy}-${mm}-${dd}`;
       }
     }
 
@@ -1098,18 +1101,89 @@
     }
 
     /**
-     * Menyalin pautan penghantaran pelajar ke papan klip.
+     * Menyalin pautan penghantaran pelajar ke papan klip (dengan fallback jika disekat iframe).
      */
     function copyShareLink() {
       const input = document.getElementById('shareSubmissionLink');
       if (!input) return;
+
+      const textToCopy = input.value || '';
+      input.focus();
       input.select();
-      input.setSelectionRange(0, 99999);
+      input.setSelectionRange(0, textToCopy.length);
+
+      let copied = false;
       try {
-        document.execCommand('copy');
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(textToCopy).catch(() => {});
+        }
+      } catch (_) {}
+
+      try {
+        copied = Boolean(document.execCommand('copy'));
+      } catch (_) {
+        copied = false;
+      }
+
+      if (copied) {
         showToast('Pautan Disalin', 'Pautan borang pelajar telah disalin ke papan klip.', 'success');
+      } else {
+        showToast(
+          'Pautan Dipilih',
+          'Penyalinan automatik disekat oleh pratonton. Tekan Ctrl+C / Cmd+C pada pautan yang telah dipilih.',
+          'warning'
+        );
+      }
+    }
+
+    /**
+     * Memuat turun imej kod QR sebagai fail PNG.
+     */
+    function downloadQRCode() {
+      try {
+        const qrContainer = document.getElementById('qrCodeContainer');
+        if (!qrContainer) {
+          showToast('QR Tidak Dijumpai', 'Kod QR belum dijana.', 'warning');
+          return;
+        }
+
+        const canvas = qrContainer.querySelector('canvas');
+        const img = qrContainer.querySelector('img');
+        let dataUrl = '';
+
+        if (canvas && typeof canvas.toDataURL === 'function') {
+          dataUrl = canvas.toDataURL('image/png');
+        } else if (img && img.src) {
+          dataUrl = img.src;
+        }
+
+        if (!dataUrl) {
+          setupShareLinkAndQR();
+          const retryCanvas = qrContainer.querySelector('canvas');
+          const retryImg = qrContainer.querySelector('img');
+          if (retryCanvas && typeof retryCanvas.toDataURL === 'function') {
+            dataUrl = retryCanvas.toDataURL('image/png');
+          } else if (retryImg && retryImg.src) {
+            dataUrl = retryImg.src;
+          }
+        }
+
+        if (!dataUrl) {
+          showToast('Gagal Muat Turun QR', 'Tidak dapat mengekstrak imej kod QR.', 'error');
+          return;
+        }
+
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = `qr_penghantaran_pelajar_${getTodayIsoDate()}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('QR Dimuat Turun', 'Imej kod QR berjaya dimuat turun sebagai fail PNG.', 'success');
       } catch (err) {
-        showToast('Pautan Sedia', 'Sila salin pautan secara manual daripada kotak teks.', 'info');
+        console.error('Ralat memuat turun kod QR:', err);
+        showToast('Ralat Muat Turun', 'Gagal memuat turun imej kod QR.', 'error');
       }
     }
 
@@ -1692,96 +1766,17 @@
     }
 
     /**
-     * Menetapkan semula pengesahan padam latihan tertentu.
-     */
-    function disarmDeleteAssignment() {
-      armedDeleteAssignmentId = '';
-      if (deleteAssignmentTimer) {
-        clearTimeout(deleteAssignmentTimer);
-        deleteAssignmentTimer = null;
-      }
-    }
-
-    /**
-     * Menetapkan semula pengesahan padam pelajar tertentu.
-     */
-    function disarmDeleteStudent() {
-      armedDeleteStudentId = '';
-      if (deleteStudentTimer) {
-        clearTimeout(deleteStudentTimer);
-        deleteStudentTimer = null;
-      }
-    }
-
-    /**
-     * Mengendalikan klik butang Delete pada kad pelajar (klik 2 kali dalam 4 saat untuk padam).
-     */
-    function handleDeleteStudentClick(studentId) {
-      if (!isLecturerAuthenticated || !studentId) return;
-
-      const targetStudent = state.students.find((s) => s.id === studentId);
-      if (!targetStudent) return;
-
-      if (armedDeleteStudentId !== studentId) {
-        disarmDeleteStudent();
-        armedDeleteStudentId = studentId;
-        renderInteractiveStudentList();
-        showToast(
-          'Sahkan Padam Pelajar',
-          `Klik sekali lagi "Pasti Delete" dalam 4 saat untuk membuang "${targetStudent.name}".`,
-          'warning'
-        );
-        deleteStudentTimer = setTimeout(() => {
-          disarmDeleteStudent();
-          renderInteractiveStudentList();
-        }, 4000);
-        return;
-      }
-
-      disarmDeleteStudent();
-      deleteStudentById(studentId);
-    }
-
-    /**
-     * Memadam pelajar daripada senarai utama serta mengemas kini matriks status dan log berkaitan.
-     */
-    function deleteStudentById(studentId) {
-      try {
-        const target = state.students.find((s) => s.id === studentId);
-        if (!target) return;
-
-        state.students = state.students.filter((s) => s.id !== studentId);
-
-        Object.keys(state.statusMatrix || {}).forEach((asgId) => {
-          if (state.statusMatrix[asgId] && Object.prototype.hasOwnProperty.call(state.statusMatrix[asgId], studentId)) {
-            delete state.statusMatrix[asgId][studentId];
-          }
-        });
-
-        state.submissionLogs = state.submissionLogs.filter((log) => log.studentId !== studentId);
-
-        saveStateToStorage();
-        renderAll();
-        showToast(
-          'Pelajar Dipadam',
-          `"${target.name}" telah berjaya dipadam daripada senarai pelajar.`,
-          'success'
-        );
-      } catch (err) {
-        console.error('Ralat memadam pelajar:', err);
-        showToast('Ralat', 'Gagal memadam pelajar.', 'error');
-      }
-    }
-
-    /**
-     * Memastikan semua tugasan sedia ada mempunyai rujukan kepada semua pelajar dalam senarai utama.
+     * Menyelaraskan semua tugasan sedia ada dengan senarai pelajar utama.
      */
     function syncAllAssignmentsWithMasterStudents() {
-      state.students.forEach((stu) => {
-        state.assignments.forEach((asg) => {
-          if (!state.statusMatrix[asg.id]) {
-            state.statusMatrix[asg.id] = {};
-          }
+      if (!state.statusMatrix || typeof state.statusMatrix !== 'object') {
+        state.statusMatrix = {};
+      }
+      state.assignments.forEach((asg) => {
+        if (!state.statusMatrix[asg.id]) {
+          state.statusMatrix[asg.id] = {};
+        }
+        state.students.forEach((stu) => {
           if (typeof state.statusMatrix[asg.id][stu.id] === 'undefined') {
             state.statusMatrix[asg.id][stu.id] = false;
           }
@@ -1790,34 +1785,49 @@
     }
 
     /**
-     * Menyimpan senarai nama pelajar secara pukal sekali sahaja dan merujuknya ke semua tugasan.
+     * Mengemas kini lencana bilangan pelajar pada bahagian senarai pelajar sekali key-in.
      */
-    function saveMasterStudentList(appendMode = false) {
+    function updateMasterStudentCountBadge() {
+      const badge = document.getElementById('masterStudentCountBadge');
+      if (!badge) return;
+      badge.textContent = `${state.students.length} Pelajar`;
+    }
+
+    /**
+     * Menyimpan senarai nama pelajar secara pukal (sekali key-in untuk semua tugasan).
+     */
+    function saveMasterStudentList(appendMode) {
       try {
         const textarea = document.getElementById('bulkStudentNamesTextarea');
-        const defaultClass = (document.getElementById('bulkDefaultClass')?.value || '').trim().toUpperCase() || 'UMUM';
-        const regPrefix = (document.getElementById('bulkDefaultRegPrefix')?.value || '').trim().toUpperCase();
+        const defaultClassInput = document.getElementById('bulkDefaultClass');
+        const defaultPrefixInput = document.getElementById('bulkDefaultRegPrefix');
 
-        const rawLines = (textarea?.value || '')
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean);
+        const rawText = (textarea?.value || '').trim();
+        const fallbackClass = ((defaultClassInput?.value || '').trim() || 'UMUM').toUpperCase();
+        const regPrefix = ((defaultPrefixInput?.value || '').trim() || 'REG').toUpperCase();
 
-        if (!rawLines.length) {
+        if (!rawText) {
           showToast('Senarai Kosong', 'Sila masukkan sekurang-kurangnya satu nama pelajar.', 'warning');
           return;
         }
 
-        const parsedStudents = rawLines.map((line, idx) => {
+        const lines = rawText
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+
+        if (!lines.length) {
+          showToast('Tiada Nama Sah', 'Tiada baris nama pelajar yang sah ditemui.', 'warning');
+          return;
+        }
+
+        const parsedStudents = lines.map((line, idx) => {
           const parts = line.split('|').map((p) => p.trim());
           const name = parts[0] || `Pelajar ${idx + 1}`;
-          const regNo = parts[1]
-            ? parts[1].toUpperCase()
-            : (regPrefix ? `${regPrefix}${String(idx + 1).padStart(2, '0')}` : `PEL-${String(idx + 1).padStart(2, '0')}`);
-          const className = (parts[2] || defaultClass).toUpperCase();
-
+          const regNo = (parts[1] || `${regPrefix}${String(idx + 1).padStart(3, '0')}`).toUpperCase();
+          const className = (parts[2] || fallbackClass).toUpperCase();
           return {
-            id: 'STU-' + Date.now() + '-' + (idx + 1) + '-' + Math.floor(Math.random() * 90 + 10),
+            id: `STU-${Date.now()}-${idx}-${Math.floor(Math.random() * 90 + 10)}`,
             name,
             regNo,
             className
@@ -1825,24 +1835,30 @@
         });
 
         if (appendMode) {
-          const existingNames = new Set(state.students.map((s) => s.name.toLowerCase()));
-          parsedStudents.forEach((stu) => {
-            if (!existingNames.has(stu.name.toLowerCase())) {
-              state.students.push(stu);
-              existingNames.add(stu.name.toLowerCase());
+          parsedStudents.forEach((incoming) => {
+            const exists = state.students.some(
+              (s) => s.regNo.toUpperCase() === incoming.regNo || s.name.toLowerCase() === incoming.name.toLowerCase()
+            );
+            if (!exists) {
+              state.students.push(incoming);
             }
           });
         } else {
+          const oldStudents = [...state.students];
           state.students = parsedStudents;
-          // Kekalkan status yang masih sepadan dengan nama pelajar jika ada, selainnya set false
-          const nextMatrix = {};
-          state.assignments.forEach((asg) => {
-            nextMatrix[asg.id] = {};
-            state.students.forEach((stu) => {
-              nextMatrix[asg.id][stu.id] = false;
+
+          // Cuba kekalkan status lama jika nama atau no. pendaftaran sepadan
+          Object.keys(state.statusMatrix || {}).forEach((asgId) => {
+            const oldMap = state.statusMatrix[asgId] || {};
+            const newMap = {};
+            state.students.forEach((newStu) => {
+              const matchedOld = oldStudents.find(
+                (o) => o.regNo.toUpperCase() === newStu.regNo || o.name.toLowerCase() === newStu.name.toLowerCase()
+              );
+              newMap[newStu.id] = matchedOld ? Boolean(oldMap[matchedOld.id]) : false;
             });
+            state.statusMatrix[asgId] = newMap;
           });
-          state.statusMatrix = nextMatrix;
         }
 
         syncAllAssignmentsWithMasterStudents();
@@ -1850,23 +1866,13 @@
         renderAll();
 
         showToast(
-          'Senarai Pelajar Disimpan',
-          `${state.students.length} pelajar kini menjadi rujukan automatik bagi semua tugasan.`,
+          appendMode ? 'Senarai Ditambah' : 'Senarai Pelajar Disimpan',
+          `${state.students.length} pelajar sedia dirujuk oleh semua tugasan.`,
           'success'
         );
       } catch (err) {
         console.error('Ralat menyimpan senarai pelajar pukal:', err);
         showToast('Ralat', 'Gagal menyimpan senarai nama pelajar.', 'error');
-      }
-    }
-
-    /**
-     * Mengemas kini lencana bilangan pelajar rujukan pada bahagian key-in pukal.
-     */
-    function updateMasterStudentCountBadge() {
-      const badge = document.getElementById('masterStudentCountBadge');
-      if (badge) {
-        badge.textContent = `${state.students.length} Pelajar`;
       }
     }
 
@@ -2007,7 +2013,7 @@
     }
 
     /**
-     * Memaparkan senarai tugasan di panel pensyarah dengan status "Selesai" apabila semua pelajar telah menghantar.
+     * Memaparkan senarai tugasan di panel pensyarah dengan butang Padam & status "Selesai".
      */
     function renderLecturerAssignmentsList() {
       const container = document.getElementById('lecturerAssignmentsList');
@@ -2048,7 +2054,7 @@
                 <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${escapeHtml(asg.description || '')}</p>
               </div>
 
-              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2 shrink-0">
                 <div class="text-left sm:text-right">
                   <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
                     allCompleted
@@ -2063,19 +2069,129 @@
                 <button
                   type="button"
                   onclick="handleDeleteAssignmentClick(event, '${escapeHtml(asg.id)}')"
-                  class="poster-btn text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer ${
+                  class="poster-btn text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer ${
                     isArmed
                       ? 'bg-amber-400 text-[#1e1035]'
                       : 'bg-rose-500 hover:bg-rose-400 text-white'
                   }"
                 >
-                  ${isArmed ? '⚠️ Pasti Padam' : '🗑️ Padam'}
+                  ${isArmed ? 'Pasti Padam' : '🗑️ Padam'}
                 </button>
               </div>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    /**
+     * Menetapkan semula pengesahan padam latihan tertentu.
+     */
+    function disarmDeleteAssignment() {
+      armedDeleteAssignmentId = '';
+      if (deleteAssignmentTimer) {
+        clearTimeout(deleteAssignmentTimer);
+        deleteAssignmentTimer = null;
+      }
+    }
+
+    /**
+     * Mengendalikan klik butang Padam pada senarai latihan (klik 2 kali dalam 4 saat untuk padam).
+     */
+    function handleDeleteAssignmentClick(event, assignmentId) {
+      if (event) {
+        event.stopPropagation();
+      }
+      if (!isLecturerAuthenticated || !assignmentId) return;
+
+      const targetAsg = state.assignments.find((a) => a.id === assignmentId);
+      if (!targetAsg) return;
+
+      if (armedDeleteAssignmentId !== assignmentId) {
+        disarmDeleteAssignment();
+        armedDeleteAssignmentId = assignmentId;
+        renderLecturerAssignmentsList();
+        showToast(
+          'Sahkan Padam Latihan',
+          `Klik sekali lagi "Pasti Padam" dalam 4 saat untuk membuang "${targetAsg.title}".`,
+          'warning'
+        );
+        deleteAssignmentTimer = setTimeout(() => {
+          disarmDeleteAssignment();
+          renderLecturerAssignmentsList();
+        }, 4000);
+        return;
+      }
+
+      disarmDeleteAssignment();
+      deleteAssignmentById(assignmentId);
+    }
+
+    /**
+     * Memadam tugasan/latihan serta matriks status & log berkaitan.
+     */
+    function deleteAssignmentById(assignmentId) {
+      try {
+        const target = state.assignments.find((a) => a.id === assignmentId);
+        if (!target) return;
+
+        state.assignments = state.assignments.filter((a) => a.id !== assignmentId);
+        if (state.statusMatrix && Object.prototype.hasOwnProperty.call(state.statusMatrix, assignmentId)) {
+          delete state.statusMatrix[assignmentId];
+        }
+        state.submissionLogs = state.submissionLogs.filter((log) => log.assignmentId !== assignmentId);
+
+        if (state.selectedAssignmentId === assignmentId) {
+          state.selectedAssignmentId = state.assignments.length > 0 ? state.assignments[0].id : '';
+        }
+
+        saveStateToStorage();
+        renderAll();
+        showToast(
+          'Latihan Dipadam',
+          `"${target.title}" telah berjaya dipadam daripada senarai.`,
+          'success'
+        );
+      } catch (err) {
+        console.error('Ralat memadam latihan:', err);
+        showToast('Ralat', 'Gagal memadam latihan.', 'error');
+      }
+    }
+
+    /**
+     * Menetapkan semula pengesahan padam pelajar tertentu.
+     */
+    function disarmDeleteStudent() {
+      armedDeleteStudentId = '';
+      if (deleteStudentTimer) {
+        clearTimeout(deleteStudentTimer);
+        deleteStudentTimer = null;
+      }
+    }
+
+    /**
+     * Membuang pelajar daripada senarai serta mengemas kini matriks & log berkaitan.
+     */
+    function deleteStudentById(studentId) {
+      try {
+        const target = state.students.find((s) => s.id === studentId);
+        if (!target) return;
+
+        state.students = state.students.filter((s) => s.id !== studentId);
+        Object.keys(state.statusMatrix || {}).forEach((asgId) => {
+          if (state.statusMatrix[asgId] && Object.prototype.hasOwnProperty.call(state.statusMatrix[asgId], studentId)) {
+            delete state.statusMatrix[asgId][studentId];
+          }
+        });
+        state.submissionLogs = state.submissionLogs.filter((log) => log.studentId !== studentId);
+
+        saveStateToStorage();
+        renderAll();
+        showToast('Pelajar Dipadam', `"${target.name}" telah dipadam daripada senarai.`, 'success');
+      } catch (err) {
+        console.error('Ralat memadam pelajar:', err);
+        showToast('Ralat', 'Gagal memadam pelajar.', 'error');
+      }
     }
 
     /**
@@ -2133,7 +2249,7 @@
 
       listEl.innerHTML = filteredStudents.map((stu) => {
         const isDone = Boolean(matrix[stu.id]);
-        const isArmedDelete = armedDeleteStudentId === stu.id;
+        const isArmed = armedDeleteStudentId === stu.id;
         const latestLog = state.submissionLogs.find(
           (log) => log.assignmentId === asg.id && log.studentId === stu.id && log.submissionDate && log.submissionDate !== '-'
         );
@@ -2161,11 +2277,11 @@
               </div>
             </div>
 
-            <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <div class="flex flex-col gap-1.5 shrink-0">
               <button
                 type="button"
                 onclick="toggleStudentStatus('${escapeHtml(stu.id)}')"
-                class="poster-btn text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer ${
+                class="poster-btn text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer ${
                   isDone
                     ? 'bg-amber-200 text-[#1e1035]'
                     : 'bg-emerald-400 text-[#1e1035]'
@@ -2177,14 +2293,202 @@
               <button
                 type="button"
                 onclick="handleDeleteStudentClick('${escapeHtml(stu.id)}')"
-                class="poster-btn text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer ${
-                  isArmedDelete
+                class="poster-btn text-[11px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer ${
+                  isArmed
                     ? 'bg-amber-400 text-[#1e1035]'
                     : 'bg-rose-500 hover:bg-rose-400 text-white'
                 }"
               >
-                ${isArmedDelete ? '⚠️ Pasti Delete' : '🗑️ Delete'}
+                ${isArmed ? 'Pasti Delete' : '🗑️ Delete'}
               </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Mengendalikan klik butang Delete pada kad pelajar (klik 2 kali dalam 4 saat untuk buang).
+     */
+    function handleDeleteStudentClick(studentId) {
+      if (!isLecturerAuthenticated || !studentId) return;
+
+      const targetStudent = state.students.find((s) => s.id === studentId);
+      if (!targetStudent) return;
+
+      if (armedDeleteStudentId !== studentId) {
+        disarmDeleteStudent();
+        armedDeleteStudentId = studentId;
+        renderInteractiveStudentList();
+        showToast(
+          'Sahkan Padam Pelajar',
+          `Klik sekali lagi "Pasti Delete" dalam 4 saat untuk membuang "${targetStudent.name}".`,
+          'warning'
+        );
+        deleteStudentTimer = setTimeout(() => {
+          disarmDeleteStudent();
+          renderInteractiveStudentList();
+        }, 4000);
+        return;
+      }
+
+      disarmDeleteStudent();
+      deleteStudentById(studentId);
+    }
+
+    /**
+     * Mengemas kini nilai KPI di dashboard pensyarah.
+     */
+    function updateKPIs() {
+      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
+      const matrix = asg ? (state.statusMatrix[asg.id] || {}) : {};
+      const totalStu = state.students.length;
+      const submittedCount = state.students.filter((s) => Boolean(matrix[s.id])).length;
+      const pendingCount = Math.max(0, totalStu - submittedCount);
+      const rate = totalStu > 0 ? Math.round((submittedCount / totalStu) * 100) : 0;
+      const allCompleted = asg ? isAssignmentCompletedByAll(asg.id) : false;
+
+      let lateCount = 0;
+      if (asg) {
+        state.students.forEach((stu) => {
+          if (!matrix[stu.id]) return;
+          const latestLog = state.submissionLogs.find(
+            (log) => log.assignmentId === asg.id && log.studentId === stu.id && log.submissionDate && log.submissionDate !== '-'
+          );
+          if (latestLog && isSubmissionLate(latestLog.submissionDate, asg.dueDate)) {
+            lateCount += 1;
+          }
+        });
+      }
+
+      document.getElementById('kpiTotalAssignments').textContent = state.assignments.length;
+      document.getElementById('kpiActiveAssignmentInfo').textContent = asg
+        ? `${asg.title} · ${allCompleted ? 'Status: Selesai' : 'Menunggu Upload'}`
+        : '-';
+      document.getElementById('kpiSubmittedCount').textContent = submittedCount;
+      document.getElementById('kpiSubmittedRate').textContent = allCompleted
+        ? '100% — Status tugasan Selesai'
+        : `${rate}% pelajar telah menghantar`;
+      document.getElementById('kpiPendingCount').textContent = pendingCount;
+      document.getElementById('kpiLateCount').textContent = `Lewat Penghantaran: ${lateCount}`;
+      document.getElementById('kpiSheetRecords').textContent = state.submissionLogs.length;
+    }
+
+    /**
+     * Menjana / mengemas kini graf status penghantaran setiap pelajar.
+     */
+    function renderStudentStatusChart() {
+      const canvas = document.getElementById('studentStatusChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const labels = state.students.map((s) => `${s.name} (${s.className})`);
+      const doneCounts = state.students.map((s) =>
+        state.assignments.reduce((acc, asg) => acc + (state.statusMatrix[asg.id]?.[s.id] ? 1 : 0), 0)
+      );
+      const pendingCounts = state.students.map((s) =>
+        Math.max(0, state.assignments.length - state.assignments.reduce((acc, asg) => acc + (state.statusMatrix[asg.id]?.[s.id] ? 1 : 0), 0))
+      );
+
+      if (studentChartInstance) {
+        studentChartInstance.destroy();
+      }
+
+      studentChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Sudah Hantar',
+              data: doneCounts,
+              backgroundColor: '#22c55e',
+              borderColor: '#1e1035',
+              borderWidth: 2,
+              borderRadius: 6
+            },
+            {
+              label: 'Belum Hantar',
+              data: pendingCounts,
+              backgroundColor: '#fde047',
+              borderColor: '#1e1035',
+              borderWidth: 2,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              stacked: true,
+              ticks: {
+                color: '#1e1035',
+                font: { weight: '700', size: 11 }
+              }
+            },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                color: '#1e1035',
+                font: { weight: '700', size: 11 }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: '#1e1035',
+                font: { weight: '800', size: 12 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Memaparkan senarai kemaskini penghantaran semasa termasuk label Lewat Penghantaran.
+     */
+    function renderLiveSubmissionsFeed() {
+      const feedEl = document.getElementById('liveSubmissionsFeed');
+      const badgeEl = document.getElementById('liveLogCountBadge');
+      if (!feedEl) return;
+
+      if (badgeEl) {
+        badgeEl.textContent = `${state.submissionLogs.length} rekod`;
+      }
+
+      if (!state.submissionLogs.length) {
+        feedEl.innerHTML = `<p class="text-xs font-semibold text-slate-500 py-4 text-center">Belum ada kemaskini penghantaran direkodkan.</p>`;
+        return;
+      }
+
+      feedEl.innerHTML = state.submissionLogs.slice(0, 20).map((log) => {
+        const late = Boolean(log.isLate || (log.submissionDate && log.dueDate && log.submissionDate !== '-' && isSubmissionLate(log.submissionDate, log.dueDate)));
+
+        return `
+          <div class="border-2 border-[#1e1035] rounded-xl p-3 bg-amber-50/50 space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-extrabold text-purple-950 truncate">
+                  ${escapeHtml(log.studentName)} <span class="text-purple-700">(${escapeHtml(log.regNo)} · ${escapeHtml(log.className)})</span>
+                </p>
+                <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(log.assignmentTitle)}</p>
+              </div>
+
+              ${
+                late
+                  ? `<span class="shrink-0 bg-rose-500 text-white border border-rose-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">⚠ Lewat Penghantaran</span>`
+                  : `<span class="shrink-0 bg-emerald-200 text-emerald-950 border border-emerald-500 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${escapeHtml(log.statusLabel || 'Dikemaskini')}</span>`
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 pt-1 border-t border-slate-200">
+              <span>Tarikh Hantar: <strong>${escapeHtml(log.submissionDate || '-')}</strong> (Akhir: ${escapeHtml(log.dueDate || '-')})</span>
+              <span>${escapeHtml(log.fileName || '-')} · ${escapeHtml(log.updatedAt || '')}</span>
             </div>
           </div>
         `;
