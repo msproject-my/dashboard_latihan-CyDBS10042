@@ -142,7 +142,7 @@
   <div id="toastContainer" class="fixed top-4 right-4 z-[70] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
 
   <!-- Main Container -->
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+  <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 py-5 sm:py-8 space-y-6">
 
     <!-- ==================== HEADER POSTER UTAMA ==================== -->
     <header class="relative overflow-hidden rounded-3xl border-[3.5px] border-[#1e1035] bg-gradient-to-r from-[#7c3aed] via-[#9333ea] to-[#06b6d4] p-4 sm:p-7 shadow-[0_9px_0_#1e1035]">
@@ -160,14 +160,14 @@
             <span>Portal & Rekod Tugasan</span>
           </div>
           <h1 class="font-poster text-2xl sm:text-4xl lg:text-[2.5rem] font-bold text-black leading-tight">
-            DASHBOARD: TUGASAN & LATIHAN PELAJAR
+            DASHBOARD KEMASKINI TUGASAN & LATIHAN PELAJAR
           </h1>
           <p class="mt-1.5 text-xs sm:text-sm font-semibold text-white/95 drop-shadow-[0_1px_1px_rgba(30,16,53,0.65)]">
             Rekod penghantaran pelajar, semakan tarikh akhir, status tugasan & penyelarasan Google Sheets
           </p>
         </div>
 
-        <!-- Kawalan Peranan: Paparan Pelajar (Lalai) & Akses Admin/Pensyarah -->
+        <!-- Kawalan Peranan: Paparan Pelajar (Lalai) & Akses Admin / Pensyarah -->
         <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2.5 shrink-0">
           <button
             id="btnViewStudent"
@@ -184,7 +184,7 @@
             onclick="openLecturerAuthModal()"
             class="poster-btn px-4 py-2.5 rounded-xl bg-[#facc15] text-[#1e1035] font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
           >
-            <span>Akses Admin/Pensyarah</span>
+            <span>Akses Admin / Pensyarah</span>
           </button>
 
           <button
@@ -201,10 +201,10 @@
 
     <!-- ==================== PAPARAN PELAJAR (LALAI) ==================== -->
     <section id="studentViewSection" class="space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
 
         <!-- Borang Penghantaran Pelajar -->
-        <div class="lg:col-span-7 poster-card-cream p-5 sm:p-7">
+        <div class="lg:col-span-7 poster-card-cream p-5 sm:p-7 xl:p-8">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b-2 border-dashed border-[#1e1035]/25">
             <div>
               <span class="inline-block px-3 py-0.5 rounded-full bg-[#e0f2fe] border-2 border-[#1e1035] text-[11px] font-extrabold uppercase tracking-wider text-[#1e1035] mb-1">
@@ -331,7 +331,7 @@
 
         <!-- Ringkasan Tugasan & Rekod Hantar Terkini (Pelajar) -->
         <div class="lg:col-span-5 space-y-6">
-          <div class="poster-card p-5 sm:p-6">
+          <div class="poster-card p-5 sm:p-6 xl:p-7">
             <div class="flex items-center justify-between gap-2 mb-4">
               <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035]">
                 Senarai Tugasan Semasa
@@ -347,7 +347,7 @@
             </div>
           </div>
 
-          <div class="poster-card p-5 sm:p-6">
+          <div class="poster-card p-5 sm:p-6 xl:p-7">
             <div class="flex items-center justify-between gap-2 mb-4">
               <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035]">
                 Rekod Penghantaran Terkini
@@ -371,7 +371,7 @@
     <section id="lecturerDashboardSection" class="hidden space-y-6">
 
       <!-- Panduan Ringkas Pensyarah -->
-      <div class="poster-card-cream p-5 sm:p-6">
+      <div class="poster-card-cream p-5 sm:p-6 xl:p-7">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
           <div>
             <span class="inline-block px-3 py-0.5 rounded-full bg-[#dcfce7] border-2 border-[#1e1035] text-[11px] font-extrabold uppercase tracking-wider text-[#1e1035] mb-1">
@@ -395,26 +395,26 @@
       </div>
 
       <!-- Kad Statistik Utama -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="poster-card p-4 sm:p-5 bg-[#fef9c3]">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 xl:gap-6">
+        <div class="poster-card p-4 sm:p-5 xl:p-6 bg-[#fef9c3]">
           <p class="text-xs font-extrabold uppercase tracking-wider text-[#1e1035]/80">Jumlah Tugasan</p>
           <p id="statTotalAssignments" class="font-poster text-3xl sm:text-4xl font-bold text-[#1e1035] mt-1">0</p>
           <p class="text-xs font-bold text-[#1e1035]/75 mt-1">Tugasan / latihan aktif</p>
         </div>
 
-        <div class="poster-card p-4 sm:p-5 bg-[#e0f2fe]">
+        <div class="poster-card p-4 sm:p-5 xl:p-6 bg-[#e0f2fe]">
           <p class="text-xs font-extrabold uppercase tracking-wider text-[#1e1035]/80">Sudah Hantar</p>
           <p id="statSubmittedCount" class="font-poster text-3xl sm:text-4xl font-bold text-[#1e1035] mt-1">0</p>
           <p class="text-xs font-bold text-[#1e1035]/75 mt-1">Rekod penghantaran diterima</p>
         </div>
 
-        <div class="poster-card p-4 sm:p-5 bg-[#fce7f3]">
+        <div class="poster-card p-4 sm:p-5 xl:p-6 bg-[#fce7f3]">
           <p class="text-xs font-extrabold uppercase tracking-wider text-[#1e1035]/80">Belum Hantar</p>
           <p id="statPendingCount" class="font-poster text-3xl sm:text-4xl font-bold text-[#1e1035] mt-1">0</p>
           <p class="text-xs font-bold text-[#1e1035]/75 mt-1">Menunggu tindakan pelajar</p>
         </div>
 
-        <div class="poster-card p-4 sm:p-5 bg-[#dcfce7]">
+        <div class="poster-card p-4 sm:p-5 xl:p-6 bg-[#dcfce7]">
           <p class="text-xs font-extrabold uppercase tracking-wider text-[#1e1035]/80">Lewat Penghantaran</p>
           <p id="statLateCount" class="font-poster text-3xl sm:text-4xl font-bold text-[#1e1035] mt-1">0</p>
           <p class="text-xs font-bold text-[#1e1035]/75 mt-1">Melepasi tarikh akhir</p>
@@ -422,10 +422,10 @@
       </div>
 
       <!-- Baris 1: Tetapkan Tugasan & Tambah Pelajar -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8">
 
         <!-- Tetapkan Tugasan Baru -->
-        <div class="lg:col-span-7 poster-card p-5 sm:p-6">
+        <div class="lg:col-span-7 poster-card p-5 sm:p-6 xl:p-7">
           <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035] mb-4">
             Tetapkan Tugasan / Latihan Baharu
           </h3>
@@ -474,7 +474,7 @@
         </div>
 
         <!-- Tambah Senarai Pelajar -->
-        <div class="lg:col-span-5 poster-card p-5 sm:p-6">
+        <div class="lg:col-span-5 poster-card p-5 sm:p-6 xl:p-7">
           <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035] mb-4">
             Daftar Pelajar Kelas
           </h3>
@@ -539,10 +539,10 @@
       </div>
 
       <!-- Baris 2: QR & Pautan Penghantaran Pelajar + Integrasi Google Sheets -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8">
 
         <!-- QR & Link Penghantaran Pelajar (Dibenarkan Copy) -->
-        <div class="lg:col-span-6 poster-card p-5 sm:p-6 allow-copy">
+        <div class="lg:col-span-6 poster-card p-5 sm:p-6 xl:p-7 allow-copy">
           <div class="flex items-center justify-between gap-2 mb-3">
             <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035]">
               QR & Pautan Penghantaran Pelajar
@@ -592,7 +592,7 @@
         </div>
 
         <!-- Integrasi Google Sheets (GSheet) -->
-        <div class="lg:col-span-6 poster-card p-5 sm:p-6">
+        <div class="lg:col-span-6 poster-card p-5 sm:p-6 xl:p-7">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035]">
               Integrasi Database Google Sheets (GSheet)
@@ -651,7 +651,7 @@
       </div>
 
       <!-- Baris 3: Kemaskini Interaktif Siapa Dah Hantar / Belum Hantar -->
-      <div class="poster-card p-5 sm:p-6">
+      <div class="poster-card p-5 sm:p-6 xl:p-7">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
           <div>
             <h3 class="font-poster text-xl sm:text-2xl font-bold text-[#1e1035]">
@@ -689,10 +689,10 @@
       </div>
 
       <!-- Baris 4: Senarai Kemaskini Semasa & Graf Status Setiap Pelajar -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8">
 
         <!-- Senarai Kemaskini Penghantaran Semasa -->
-        <div class="lg:col-span-6 poster-card p-5 sm:p-6">
+        <div class="lg:col-span-6 poster-card p-5 sm:p-6 xl:p-7">
           <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035] mb-4">
             Senarai Kemaskini Penghantaran Semasa
           </h3>
@@ -704,7 +704,7 @@
         </div>
 
         <!-- Graf Status Penghantaran Setiap Pelajar -->
-        <div class="lg:col-span-6 poster-card p-5 sm:p-6">
+        <div class="lg:col-span-6 poster-card p-5 sm:p-6 xl:p-7">
           <div class="flex items-center justify-between gap-2 mb-4">
             <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035]">
               Graf Status Penghantaran Setiap Pelajar
@@ -721,6 +721,21 @@
       </div>
 
     </section>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="pt-6 pb-4 text-center space-y-2.5">
+      <div class="inline-flex flex-wrap items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-[#090d1e] text-xs sm:text-sm font-bold shadow-[0_6px_18px_rgba(9,13,30,0.22)]">
+        <span class="text-white">Adab membentuk peribadi</span>
+        <span class="text-slate-400">•</span>
+        <span class="text-[#facc15]">Ilmu membina kecemerlangan</span>
+      </div>
+      <p class="text-xs sm:text-sm font-medium text-slate-600">
+        © 2026 Mohd Saiful bin Pahrudin | Unit Sains JMSK, Politeknik Port Dickson
+      </p>
+      <p class="text-xs sm:text-sm font-medium text-slate-600">
+        All right reserved • For Educational Use Only
+      </p>
+    </footer>
 
   </div>
 
@@ -740,7 +755,7 @@
         Akses Terhad
       </span>
       <h3 class="font-poster text-2xl font-bold text-[#1e1035] mb-1">
-        Log Masuk Admin/Pensyarah
+        Log Masuk Admin / Pensyarah
       </h3>
       <p class="text-xs sm:text-sm font-semibold text-[#1e1035]/75 mb-4">
         Masukkan kata laluan pensyarah untuk mengurus tugasan, pelajar dan data GSheet.
@@ -974,7 +989,7 @@
         errEl.classList.add('hidden');
         closeLecturerAuthModal();
         showLecturerDashboard();
-        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin/Pensyarah.', 'success');
+        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin / Pensyarah.', 'success');
       } else {
         errEl.classList.remove('hidden');
         input.focus();
