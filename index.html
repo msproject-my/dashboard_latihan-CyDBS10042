@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Kemaskini Tugasan & Latihan Pelajar</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka (Poster Display) & Plus Jakarta Sans / Inter (Clean Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Chart.js for Student Submission Status Graph -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- QRCode.js for Generating Live Submission QR Code -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'Inter', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            posterBlue: '#0EA5E9',
+            posterDeepBlue: '#0369A1',
+            posterPurple: '#7E22CE',
+            posterViolet: '#9333EA',
+            posterGreen: '#16A34A',
+            posterYellow: '#FACC15',
+            posterCream: '#FEF9EE',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Poster-inspired hexagonal/grid lab background + vibrant framing */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #dbeafe;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(147, 51, 234, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(250, 204, 21, 0.18) 0%, transparent 50%),
+        linear-gradient(135deg, #e0f2fe 0%, #ede9fe 50%, #dbeafe 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-poster {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+
+    /* Bold comic/poster card framing inspired by reference image */
+    .poster-card {
+      background: rgba(254, 249, 238, 0.96);
+      border: 3px solid #3b0764;
+      box-shadow: 0 6px 0 #3b0764, 0 12px 24px rgba(30, 27, 75, 0.14);
+      border-radius: 1.25rem;
+    }
+
+    .poster-banner {
+      background: linear-gradient(180deg, #a855f7 0%, #6b21a8 100%);
+      border: 3px solid #2e1065;
+      box-shadow: 0 5px 0 #2e1065;
+      border-radius: 1.25rem;
+    }
+
+    .poster-pill {
+      border: 2.5px solid #2e1065;
+      box-shadow: 0 3px 0 #2e1065;
+    }
+
+    .poster-btn {
+      border: 2.5px solid #2e1065;
+      box-shadow: 0 4px 0 #2e1065;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .poster-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #2e1065;
+    }
+
+    .poster-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #2e1065;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #7e22ce;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="text-slate-900 antialiased">
+
+  <!-- Toast / Message Box Notification (Never uses alert()) -->
+  <div id="toastBox" class="fixed top-4 right-4 z-50 hidden max-w-sm w-full sm:w-auto transition-all duration-300">
+    <div id="toastInner" class="poster-card px-4 py-3 flex items-start gap-3 bg-white">
+      <span id="toastIcon" class="text-xl mt-0.5">✅</span>
+      <div class="flex-1 text-sm">
+        <p id="toastTitle" class="font-bold text-purple-950">Notifikasi</p>
+        <p id="toastMessage" class="text-slate-700 text-xs mt-0.5">Maklumat berjaya dikemaskini.</p>
+      </div>
+      <button onclick="hideToast()" class="text-slate-400 hover:text-slate-700 font-bold px-1" aria-label="Tutup">✕</button>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+
+    <!-- Top Poster Header Banner -->
+    <header class="poster-banner p-4 sm:p-6 text-white relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 relative z-10">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-yellow-300 text-purple-950 poster-pill px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2">
+            <span>📊</span> Sistem Pemantauan &amp; Penghantaran Pelajar
+          </div>
+          <h1 class="font-poster text-2xl sm:text-4xl font-bold tracking-wide text-yellow-300 drop-shadow-[0_3px_0_rgba(46,16,101,1)]">
+            DASHBOARD KEMASKINI TUGASAN &amp; LATIHAN
+          </h1>
+          <p class="text-purple-100 text-xs sm:text-sm mt-1 max-w-2xl">
+            Tetapkan tugasan wajib dihantar, pantau status pelajar secara interaktif, jana QR borang penghantaran, dan selaraskan rekod ke <strong class="text-yellow-200">Google Sheets</strong>.
+          </p>
+        </div>
+
+        <!-- Top Quick Action Controls & View Switcher -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <button
+            id="btnToggleStudentPortal"
+            onclick="openStudentPortalModal()"
+            class="poster-btn bg-yellow-300 hover:bg-yellow-200 text-purple-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer"
+          >
+            <span>📱</span>
+            <span>Buka Borang Pelajar (QR)</span>
+          </button>
+
+          <button
+            id="btnSwitchToStudentView"
+            onclick="switchRoleMode('STUDENT')"
+            class="poster-btn bg-sky-300 hover:bg-sky-200 text-purple-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer"
+          >
+            <span>🎓</span>
+            <span>Paparan Pelajar Sahaja</span>
+          </button>
+
+          <button
+            id="btnSyncSheetNow"
+            onclick="syncAllToGoogleSheets()"
+            class="poster-btn bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer"
+          >
+            <span>📑</span>
+            <span>Sync ke GSheet</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Google Sheet Database Connection Strip -->
+      <div class="mt-4 pt-3 border-t border-purple-400/40 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="gsheetBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-amber-300 text-purple-950 border border-purple-950">
+            <span class="w-2 h-2 rounded-full bg-purple-900 animate-pulse"></span>
+            Mod Simulasi GSheet Aktif (Sedia Sambung Webhook)
+          </span>
+          <span id="lastSyncText" class="text-purple-100">Kemaskini terakhir: Belum diselaraskan</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            onclick="toggleGsheetConfigPanel()"
+            class="underline text-yellow-200 hover:text-white font-semibold cursor-pointer"
+          >
+            ⚙️ Tetapan URL Google Apps Script (GSheet)
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Google Sheets Webhook Config Panel -->
+      <div id="gsheetConfigPanel" class="hidden mt-3 bg-purple-950/90 border-2 border-yellow-300 rounded-xl p-3 sm:p-4 text-xs text-white">
+        <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div class="flex-1">
+            <label for="gsheetWebhookUrl" class="block font-bold text-yellow-300 mb-1">
+              Google Apps Script Web App URL (Untuk Rekod Sebenar ke Google Sheets)
+            </label>
+            <input
+              type="url"
+              id="gsheetWebhookUrl"
+              placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+              class="w-full rounded-lg px-3 py-2 text-slate-900 bg-white border-2 border-purple-400 focus:outline-none focus:border-yellow-300"
+            />
+          </div>
+          <div class="flex gap-2">
+            <button
+              onclick="saveGsheetWebhook()"
+              class="poster-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold px-3.5 py-2 rounded-lg cursor-pointer"
+            >
+              Simpan URL
+            </button>
+            <button
+              onclick="downloadCsvForGsheet()"
+              class="poster-btn bg-yellow-300 hover:bg-yellow-200 text-purple-950 font-bold px-3.5 py-2 rounded-lg cursor-pointer"
+            >
+              Eksport CSV
+            </button>
+          </div>
+        </div>
+        <p class="text-purple-200 mt-2">
+          Tip: Jika URL Web App dikosongkan, sistem akan menyimpan &amp; mensimulasikan rekod GSheet dalam memori sesi semasa serta membolehkan eksport CSV terus ke Google Sheets.
+        </p>
+      </div>
+    </header>
+
+    <!-- Dedicated Student-Only View (Shown when ?mod=pelajar or Student Mode is selected) -->
+    <section id="studentOnlyView" class="hidden space-y-5">
+      <div class="poster-card p-5 sm:p-6 bg-gradient-to-b from-sky-50 to-purple-50">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-purple-950/15 pb-4">
+          <div>
+            <span class="bg-sky-400 text-purple-950 poster-pill px-3 py-1 rounded-full text-xs font-extrabold uppercase">
+              🎓 Mod Pelajar Sahaja
+            </span>
+            <h2 class="font-poster text-2xl sm:text-3xl font-bold text-purple-950 mt-2">
+              Borang Penghantaran Tugasan Pelajar
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Halaman ini dikhususkan untuk pelajar menghantar tugasan tanpa melihat tetapan atau kawalan pensyarah.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="switchRoleMode('LECTURER')"
+            class="poster-btn bg-purple-700 hover:bg-purple-600 text-yellow-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl cursor-pointer self-start"
+          >
+            👨‍🏫 Kembali ke Paparan Pensyarah
+          </button>
+        </div>
+
+        <div id="studentEmbeddedFormHost" class="mt-5"></div>
+      </div>
+
+      <div class="poster-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2 border-b-2 border-purple-950/15 pb-2.5">
+          <h3 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
+            Ringkasan Penghantaran Terkini
+          </h3>
+          <span class="text-xs font-semibold text-purple-800 bg-purple-100 px-2.5 py-1 rounded-full">
+            Dikemaskini automatik
+          </span>
+        </div>
+        <div id="studentRecentSubmissionsList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- Lecturer Dashboard Workspace Wrapper -->
+    <div id="lecturerWorkspace" class="space-y-6">
+
+    <!-- KPI Summary Cards (4 Cards) -->
+    <section aria-label="Ringkasan Status" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="poster-card p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-800">Tugasan Ditetapkan</span>
+          <span class="text-xl">📌</span>
+        </div>
+        <p id="kpiTotalAssignments" class="font-poster text-2xl sm:text-3xl font-bold text-purple-950 mt-1">0</p>
+        <p id="kpiActiveAssignmentName" class="text-xs text-slate-600 truncate mt-1">Tiada tugasan dipilih</p>
+      </div>
+
+      <div class="poster-card p-4 bg-emerald-50/95">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Sudah Hantar</span>
+          <span class="text-xl">✅</span>
+        </div>
+        <p id="kpiSubmittedCount" class="font-poster text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">0</p>
+        <p id="kpiSubmittedRate" class="text-xs text-emerald-800 font-medium mt-1">0% kadar penghantaran</p>
+      </div>
+
+      <div class="poster-card p-4 bg-rose-50/95">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-800">Belum Hantar</span>
+          <span class="text-xl">⏳</span>
+        </div>
+        <p id="kpiPendingCount" class="font-poster text-2xl sm:text-3xl font-bold text-rose-700 mt-1">0</p>
+        <p class="text-xs text-rose-800 font-medium mt-1">Perlu tindakan susulan</p>
+      </div>
+
+      <div class="poster-card p-4 bg-sky-50/95">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-900">Rekod GSheet</span>
+          <span class="text-xl">📄</span>
+        </div>
+        <p id="kpiSheetRecords" class="font-poster text-2xl sm:text-3xl font-bold text-sky-800 mt-1">0</p>
+        <p class="text-xs text-sky-900 font-medium mt-1">Log penghantaran direkod</p>
+      </div>
+    </section>
+
+    <!-- Row 1: Set Tugasan Perlu Dihantar + QR & Link Borang Pelajar -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left (7 cols): Tetapan Tugasan / Latihan Perlu Dihantar & Tambah Pelajar -->
+      <div class="lg:col-span-7 poster-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-purple-900/15 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="bg-purple-700 text-yellow-300 poster-pill px-2.5 py-1 rounded-lg text-xs font-extrabold">
+              1. TETAPAN TUGASAN
+            </span>
+            <h2 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
+              Apa Yang Perlu Dihantar Pelajar
+            </h2>
+          </div>
+          <span class="text-xs font-semibold text-purple-800 bg-purple-100 px-2.5 py-1 rounded-full border border-purple-300">
+            Klik tugasan untuk kemaskini status
+          </span>
+        </div>
+
+        <!-- Form Tambah Tugasan / Latihan Baru -->
+        <form id="addAssignmentForm" onsubmit="handleAddAssignment(event)" class="bg-white/90 border-2 border-purple-900/20 rounded-xl p-3 sm:p-4 space-y-3">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-purple-900">
+            ➕ Tambah Tugasan / Latihan Baharu
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="newAssignmentTitle" class="block text-xs font-bold text-slate-700 mb-1">
+                Tajuk Tugasan / Latihan *
+              </label>
+              <input
+                type="text"
+                id="newAssignmentTitle"
+                required
+                placeholder="Cth: Latihan Bab 2 - Gerakan Linear"
+                class="w-full rounded-lg border-2 border-slate-300 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label for="newAssignmentDueDate" class="block text-xs font-bold text-slate-700 mb-1">
+                Tarikh Akhir *
+              </label>
+              <input
+                type="date"
+                id="newAssignmentDueDate"
+                required
+                class="w-full rounded-lg border-2 border-slate-300 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex-1">
+              <label for="newAssignmentDesc" class="block text-xs font-bold text-slate-700 mb-1">
+                Arahan / Format Dokumen Diperlukan
+              </label>
+              <input
+                type="text"
+                id="newAssignmentDesc"
+                placeholder="Cth: Muat naik PDF / gambar jawapan lengkap beserta pengiraan"
+                class="w-full rounded-lg border-2 border-slate-300 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              class="poster-btn bg-purple-700 hover:bg-purple-600 text-yellow-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl sm:mt-5 cursor-pointer whitespace-nowrap"
+            >
+              + Tetapkan Tugasan
+            </button>
+          </div>
+        </form>
+
+        <!-- Senarai Tugasan Aktif -->
+        <div id="assignmentsList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+          <!-- Rendered dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Right (5 cols): QR Code & Link Borang Penghantaran Pelajar -->
+      <div class="lg:col-span-5 poster-card p-4 sm:p-5 flex flex-col justify-between bg-gradient-to-b from-sky-50 to-purple-50">
+        <div>
+          <div class="flex items-center justify-between gap-2 border-b-2 border-purple-900/15 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="bg-sky-500 text-white poster-pill px-2.5 py-1 rounded-lg text-xs font-extrabold">
+                2. QR &amp; BORANG
+              </span>
+              <h2 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
+                Link Penghantaran Pelajar
+              </h2>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-700 mt-2.5">
+            Imbas kod QR atau tekan pautan borang di bawah untuk pelajar mengisi <span class="font-bold text-purple-900">Nama, No Pendaftaran, Kelas, Tajuk Dokumen &amp; Upload</span> terus ke rekod dashboard dan GSheet.
+          </p>
+
+          <!-- QR Code Display Box -->
+          <div class="mt-4 flex flex-col items-center justify-center bg-white border-2 border-purple-950 rounded-2xl p-4 shadow-inner">
+            <div id="qrcodeContainer" class="p-2 bg-white rounded-xl border border-slate-200 flex items-center justify-center min-h-[156px] min-w-[156px]"></div>
+            <p class="text-[11px] font-bold text-purple-900 mt-2 text-center">
+              Tugasan Dipilih: <span id="qrSelectedAssignmentLabel" class="text-sky-700">-</span>
+            </p>
+          </div>
+
+          <!-- Shareable Submission Link -->
+          <div class="mt-3">
+            <label for="submissionLinkInput" class="block text-xs font-bold text-purple-950 mb-1">
+              Pautan Khas Pelajar (Tanpa Kawalan Pensyarah)
+            </label>
+            <div class="flex items-stretch gap-2">
+              <input
+                type="text"
+                id="submissionLinkInput"
+                readonly
+                class="flex-1 text-xs bg-white border-2 border-purple-900/30 rounded-lg px-2.5 py-2 text-slate-700 font-mono truncate"
+              />
+              <button
+                type="button"
+                onclick="copySubmissionLink()"
+                class="poster-btn bg-yellow-300 hover:bg-yellow-200 text-purple-950 font-bold text-xs px-3 py-2 rounded-lg cursor-pointer"
+              >
+                Salin
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button
+            type="button"
+            onclick="openStudentPortalModal()"
+            class="poster-btn bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs py-2.5 px-2.5 rounded-xl flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <span>📝</span>
+            <span>Borang Pop-up</span>
+          </button>
+          <button
+            type="button"
+            onclick="switchRoleMode('STUDENT')"
+            class="poster-btn bg-sky-400 hover:bg-sky-300 text-purple-950 font-bold text-xs py-2.5 px-2.5 rounded-xl flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <span>🎓</span>
+            <span>Mod Pelajar</span>
+          </button>
+          <button
+            type="button"
+            onclick="regenerateQrCode()"
+            class="poster-btn bg-white hover:bg-slate-100 text-purple-950 font-bold text-xs py-2.5 px-2.5 rounded-xl flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <span>🔄</span>
+            <span>Jana QR</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 2: Interactive Student Status Updater + Student Submission Chart -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left (7 cols): Paparan Interaktif Kemaskini Siapa Dah Hantar / Belum -->
+      <div class="lg:col-span-7 poster-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-purple-900/15 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="bg-emerald-600 text-white poster-pill px-2.5 py-1 rounded-lg text-xs font-extrabold">
+              3. INTERAKTIF STATUS
+            </span>
+            <h2 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
+              Kemaskini Siapa Dah Hantar &amp; Belum
+            </h2>
+          </div>
+          <button
+            type="button"
+            onclick="openAddStudentModal()"
+            class="poster-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer self-start sm:self-auto"
+          >
+            + Tambah Pelajar
+          </button>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            id="studentSearchInput"
+            oninput="renderInteractiveStudentList()"
+            placeholder="Cari nama, no daftar atau kelas..."
+            class="flex-1 rounded-lg border-2 border-slate-300 focus:border-purple-600 focus:outline-none px-3 py-2 text-xs sm:text-sm bg-white"
+          />
+          <select
+            id="statusFilterSelect"
+            onchange="renderInteractiveStudentList()"
+            class="rounded-lg border-2 border-slate-300 focus:border-purple-600 focus:outline-none px-3 py-2 text-xs sm:text-sm bg-white font-semibold text-purple-950"
+          >
+            <option value="ALL">Semua Status</option>
+            <option value="SUBMITTED">Sudah Hantar</option>
+            <option value="PENDING">Belum Hantar</option>
+          </select>
+          <select
+            id="classFilterSelect"
+            onchange="renderInteractiveStudentList()"
+            class="rounded-lg border-2 border-slate-300 focus:border-purple-600 focus:outline-none px-3 py-2 text-xs sm:text-sm bg-white font-semibold text-purple-950"
+          >
+            <option value="ALL">Semua Kelas</option>
+          </select>
+        </div>
+
+        <!-- Interactive Student Cards / Rows -->
+        <div id="interactiveStudentList" class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
+          <!-- Rendered dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Right (5 cols): Graf Status Penghantaran Setiap Pelajar -->
+      <div class="lg:col-span-5 poster-card p-4 sm:p-5 flex flex-col">
+        <div class="flex items-center justify-between gap-2 border-b-2 border-purple-900/15 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="bg-amber-400 text-purple-950 poster-pill px-2.5 py-1 rounded-lg text-xs font-extrabold">
+              4. GRAF PELAJAR
+            </span>
+            <h2 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
+              Graf Status Setiap Pelajar
+            </h2>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-600 mt-2">
+          Menunjukkan jumlah tugasan <span class="text-emerald-700 font-bold">Sudah Hantar</span> vs <span class="text-rose-700 font-bold">Belum Hantar</span> bagi setiap pelajar.
+        </p>
+
+        <div class="mt-3 flex-1 min-h-[320px] bg-white border-2 border-purple-950/20 rounded-xl p-3 flex items-center justify-center relative">
+          <canvas id="studentSubmissionChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 3: Senarai Kemaskini Penghantaran Semasa (Live Feed & GSheet Log) -->
+    <section class="poster-card p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-purple-900/15 pb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="bg-purple-800 text-yellow-300 poster-pill px-2.5 py-1 rounded-lg text-xs font-extrabold">
+            5. KEMASKINI SEMASA
+          </span>
+          <h2 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
+            Senarai Kemaskini Penghantaran Semasa &amp; Rekod GSheet
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="downloadCsvForGsheet()"
+            class="poster-btn bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer"
+          >
+            ⬇️ Muat Turun CSV (GSheet)
+          </button>
+          <button
+            type="button"
+            onclick="clearSubmissionLogsConfirm()"
+            class="poster-btn bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer"
+          >
+            🗑️ Kosongkan Log
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto bg-white rounded-xl border-2 border-purple-950/20">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-purple-900 text-yellow-300 font-poster tracking-wide">
+              <th class="py-3 px-3 sm:px-4">Masa</th>
+              <th class="py-3 px-3 sm:px-4">Nama Pelajar</th>
+              <th class="py-3 px-3 sm:px-4">No. Pendaftaran</th>
+              <th class="py-3 px-3 sm:px-4">Kelas</th>
+              <th class="py-3 px-3 sm:px-4">Tajuk Dokumen / Tugasan</th>
+              <th class="py-3 px-3 sm:px-4">Fail Dihantar</th>
+              <th class="py-3 px-3 sm:px-4">Status GSheet</th>
+            </tr>
+          </thead>
+          <tbody id="submissionFeedBody" class="divide-y divide-slate-200">
+            <!-- Rendered dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    </div>
+    <!-- End Lecturer Dashboard Workspace Wrapper -->
+
+  </div>
+
+  <!-- MODAL 1: Borang Penghantaran Pelajar (Diakses melalui QR / Butang Borang) -->
+  <div id="studentPortalModal" class="fixed inset-0 z-50 hidden bg-purple-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="poster-card w-full max-w-xl p-4 sm:p-6 my-auto relative bg-[#fef9ee]">
+      <div class="flex items-start justify-between gap-3 border-b-2 border-purple-950/15 pb-3">
+        <div>
+          <span class="bg-yellow-300 text-purple-950 poster-pill px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase">
+            Portal Penghantaran Pelajar
+          </span>
+          <h3 class="font-poster text-xl sm:text-2xl font-bold text-purple-950 mt-1">
+            Borang Hantar Tugasan / Latihan
+          </h3>
+          <p class="text-xs text-slate-600">
+            Lengkapkan semua maklumat di bawah dan muat naik dokumen. Rekod akan dikemaskini terus ke dashboard &amp; Google Sheets.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeStudentPortalModal()"
+          class="poster-btn bg-rose-500 text-white font-bold w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
+          aria-label="Tutup Borang"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="studentSubmissionForm" onsubmit="handleStudentFormSubmit(event)" class="mt-4 space-y-3.5">
+        <!-- Tugasan Rujukan -->
+        <div>
+          <label for="formAssignmentSelect" class="block text-xs font-bold text-purple-950 mb-1">
+            Tugasan / Latihan Dihantar *
+          </label>
+          <select
+            id="formAssignmentSelect"
+            required
+            class="w-full rounded-xl border-2 border-purple-900/30 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm bg-white font-semibold"
+          ></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Nama -->
+          <div>
+            <label for="studentNameInput" class="block text-xs font-bold text-purple-950 mb-1">
+              Nama Penuh Pelajar *
+            </label>
+            <input
+              type="text"
+              id="studentNameInput"
+              required
+              placeholder="Cth: Aiman Hakim bin Razak"
+              class="w-full rounded-xl border-2 border-purple-900/30 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm bg-white"
+            />
+          </div>
+
+          <!-- No Pendaftaran -->
+          <div>
+            <label for="studentRegNoInput" class="block text-xs font-bold text-purple-950 mb-1">
+              No. Pendaftaran *
+            </label>
+            <input
+              type="text"
+              id="studentRegNoInput"
+              required
+              placeholder="Cth: 25DKA24F1021"
+              class="w-full rounded-xl border-2 border-purple-900/30 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm bg-white uppercase"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Kelas -->
+          <div>
+            <label for="studentClassInput" class="block text-xs font-bold text-purple-950 mb-1">
+              Kelas *
+            </label>
+            <input
+              type="text"
+              id="studentClassInput"
+              required
+              placeholder="Cth: 5 Sains / DKA2A"
+              class="w-full rounded-xl border-2 border-purple-900/30 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm bg-white"
+            />
+          </div>
+
+          <!-- Tajuk Dokumen -->
+          <div>
+            <label for="docTitleInput" class="block text-xs font-bold text-purple-950 mb-1">
+              Tajuk Dokumen *
+            </label>
+            <input
+              type="text"
+              id="docTitleInput"
+              required
+              placeholder="Cth: Laporan Amali Gerakan Linear"
+              class="w-full rounded-xl border-2 border-purple-900/30 focus:border-purple-600 focus:outline-none px-3 py-2 text-sm bg-white"
+            />
+          </div>
+        </div>
+
+        <!-- Upload Dokumen -->
+        <div>
+          <label for="docFileInput" class="block text-xs font-bold text-purple-950 mb-1">
+            Upload Dokumen Penghantaran (PDF, DOC, DOCX, JPG, PNG) *
+          </label>
+          <div class="border-2 border-dashed border-purple-700 bg-white rounded-xl p-3.5 text-center hover:bg-purple-50/50 transition">
+            <input
+              type="file"
+              id="docFileInput"
+              required
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.zip"
+              onchange="handleFileSelection(event)"
+              class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-2 file:border-purple-950 file:text-xs file:font-bold file:bg-yellow-300 file:text-purple-950 hover:file:bg-yellow-200 cursor-pointer"
+            />
+            <p id="selectedFileInfo" class="text-[11px] text-slate-500 mt-1.5">
+              Tiada fail dipilih lagi. Maksimum 10MB disyorkan.
+            </p>
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row justify-end gap-2.5">
+          <button
+            type="button"
+            onclick="closeStudentPortalModal()"
+            class="poster-btn bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm px-4 py-2.5 rounded-xl cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="poster-btn bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm px-5 py-2.5 rounded-xl cursor-pointer"
+          >
+            🚀 Hantar &amp; Rekod ke GSheet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Tambah Pelajar Baharu -->
+  <div id="addStudentModal" class="fixed inset-0 z-50 hidden bg-purple-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="poster-card w-full max-w-md p-5 bg-[#fef9ee]">
+      <div class="flex items-center justify-between border-b-2 border-purple-950/15 pb-2.5">
+        <h3 class="font-poster text-xl font-bold text-purple-950">Tambah Senarai Pelajar</h3>
+        <button onclick="closeAddStudentModal()" class="text-slate-600 hover:text-slate-950 font-bold px-2 py-1">✕</button>
+      </div>
+      <form onsubmit="handleAddStudent(event)" class="mt-4 space-y-3">
+        <div>
+          <label for="newStudentName" class="block text-xs font-bold text-slate-700 mb-1">Nama Pelajar *</label>
+          <input type="text" id="newStudentName" required placeholder="Nama penuh pelajar" class="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm bg-white" />
+        </div>
+        <div>
+          <label for="newStudentReg" class="block text-xs font-bold text-slate-700 mb-1">No. Pendaftaran *</label>
+          <input type="text" id="newStudentReg" required placeholder="Cth: 25DKA24F1050" class="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm bg-white uppercase" />
+        </div>
+        <div>
+          <label for="newStudentClass" class="block text-xs font-bold text-slate-700 mb-1">Kelas *</label>
+          <input type="text" id="newStudentClass" required placeholder="Cth: 5 Sains" class="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm bg-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddStudentModal()" class="poster-btn bg-white text-slate-800 font-bold text-xs px-4 py-2 rounded-lg cursor-pointer">Batal</button>
+          <button type="submit" class="poster-btn bg-purple-700 text-yellow-300 font-bold text-xs px-4 py-2 rounded-lg cursor-pointer">Simpan Pelajar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Custom Confirmation Modal (Replaces window.confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-purple-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="poster-card w-full max-w-sm p-5 bg-[#fef9ee] text-center">
+      <div class="text-3xl mb-2">⚠️</div>
+      <h3 id="confirmModalTitle" class="font-poster text-lg font-bold text-purple-950">Pengesahan</h3>
+      <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-700 mt-1">Adakah anda pasti ingin meneruskan tindakan ini?</p>
+      <div class="mt-4 flex justify-center gap-3">
+        <button id="confirmCancelBtn" class="poster-btn bg-white text-slate-800 font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">Batal</button>
+        <button id="confirmOkBtn" class="poster-btn bg-rose-500 text-white font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">Ya, Teruskan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * IN-MEMORY APPLICATION STATE & GOOGLE SHEETS INTEGRATION LAYER
+     * =========================================================================
+     */
+    const state = {
+      gsheetWebhookUrl: '',
+      lastSyncedAt: null,
+      selectedAssignmentId: 'ASG-01',
+
+      // Assignments set by the educator/owner
+      assignments: [
+        {
+          id: 'ASG-01',
+          title: 'Latihan 1: Gerakan Linear & Graf Sesaran-Masa',
+          dueDate: '2026-12-12',
+          description: 'Hantar jawapan lengkap (PDF / Gambar jelas) beserta unit yang betul.'
+        },
+        {
+          id: 'ASG-02',
+          title: 'Tugasan Amali: Analisis Pecutan & Halaju',
+          dueDate: '2026-12-18',
+          description: 'Muat naik laporan ringkas perbincangan & kesimpulan.'
+        },
+        {
+          id: 'ASG-03',
+          title: 'Kuiz & Latihan Pengukuhan Topik 3',
+          dueDate: '2026-12-22',
+          description: 'Dokumen jawapan berformat PDF atau DOCX.'
+        }
+      ],
+
+      // Student roster
+      students: [
+        { id: 'STU-01', name: 'Aiman Hakim bin Razak', regNo: '25DKA24F1001', className: '5 Sains' },
+        { id: 'STU-02', name: 'Nurul Sofia binti Kamaruddin', regNo: '25DKA24F1002', className: '5 Sains' },
+        { id: 'STU-03', name: 'Muhammad Danish Irfan', regNo: '25DKA24F1003', className: '5 Sains' },
+        { id: 'STU-04', name: 'Farah Nadia binti Ismail', regNo: '25DKA24F1004', className: '5 Bestari' },
+        { id: 'STU-05', name: 'Zulhilmi bin Abdullah', regNo: '25DKA24F1005', className: '5 Bestari' },
+        { id: 'STU-06', name: 'Alyaa Maisarah binti Mohd', regNo: '25DKA24F1006', className: '5 Bestari' }
+      ],
+
+      // Matrix of submission status: statusMatrix[assignmentId][studentId] = boolean
+      statusMatrix: {
+        'ASG-01': {
+          'STU-01': true,
+          'STU-02': true,
+          'STU-03': false,
+          'STU-04': true,
+          'STU-05': false,
+          'STU-06': true
+        },
+        'ASG-02': {
+          'STU-01': true,
+          'STU-02': false,
+          'STU-03': false,
+          'STU-04': true,
+          'STU-05': false,
+          'STU-06': false
+        },
+        'ASG-03': {
+          'STU-01': false,
+          'STU-02': false,
+          'STU-03': false,
+          'STU-04': false,
+          'STU-05': false,
+          'STU-06': false
+        }
+      },
+
+      // Live submission update log (mirrored to GSheet)
+      submissionLogs: [
+        {
+          id: 'LOG-101',
+          timestamp: '06/12/2026, 13:45',
+          assignmentId: 'ASG-01',
+          assignmentTitle: 'Latihan 1: Gerakan Linear & Graf Sesaran-Masa',
+          studentName: 'Nurul Sofia binti Kamaruddin',
+          regNo: '25DKA24F1002',
+          className: '5 Sains',
+          docTitle: 'Jawapan_Graf_Sesaran_Masa_Sofia.pdf',
+          fileName: 'Jawapan_Graf_Sesaran_Masa_Sofia.pdf',
+          fileSize: '1.4 MB',
+          sheetStatus: 'Tersimpan (Simulasi)'
+        },
+        {
+          id: 'LOG-102',
+          timestamp: '06/12/2026, 14:12',
+          assignmentId: 'ASG-01',
+          assignmentTitle: 'Latihan 1: Gerakan Linear & Graf Sesaran-Masa',
+          studentName: 'Farah Nadia binti Ismail',
+          regNo: '25DKA24F1004',
+          className: '5 Bestari',
+          docTitle: 'Latihan_Gerakan_Linear_Farah.pdf',
+          fileName: 'Latihan_Gerakan_Linear_Farah.pdf',
+          fileSize: '2.1 MB',
+          sheetStatus: 'Tersimpan (Simulasi)'
+        },
+        {
+          id: 'LOG-103',
+          timestamp: '06/12/2026, 14:38',
+          assignmentId: 'ASG-02',
+          assignmentTitle: 'Tugasan Amali: Analisis Pecutan & Halaju',
+          studentName: 'Aiman Hakim bin Razak',
+          regNo: '25DKA24F1001',
+          className: '5 Sains',
+          docTitle: 'Laporan_Pecutan_Halaju_Aiman.docx',
+          fileName: 'Laporan_Pecutan_Halaju_Aiman.docx',
+          fileSize: '890 KB',
+          sheetStatus: 'Tersimpan (Simulasi)'
+        }
+      ],
+
+      pendingUploadedFile: null
+    };
+
+    let submissionChartInstance = null;
+    let qrCodeInstance = null;
+    let pendingConfirmCallback = null;
+
+    function switchRoleMode(mode) {
+      const isStudentMode = mode === 'STUDENT';
+      const studentView = document.getElementById('studentOnlyView');
+      const lecturerWorkspace = document.getElementById('lecturerWorkspace');
+      const gsheetStrip = document.getElementById('gsheetConfigPanel')?.parentElement;
+      const modalForm = document.getElementById('studentSubmissionForm');
+      const embeddedHost = document.getElementById('studentEmbeddedFormHost');
+
+      if (studentView && lecturerWorkspace) {
+        studentView.classList.toggle('hidden', !isStudentMode);
+        lecturerWorkspace.classList.toggle('hidden', isStudentMode);
+      }
+
+      if (gsheetStrip) {
+        gsheetStrip.classList.toggle('hidden', isStudentMode);
+      }
+
+      if (modalForm && embeddedHost) {
+        if (isStudentMode && modalForm.parentElement !== embeddedHost) {
+          embeddedHost.appendChild(modalForm);
+          document.getElementById('studentPortalModal')?.classList.add('hidden');
+        } else if (!isStudentMode) {
+          const modalBody = document.querySelector('#studentPortalModal .poster-card');
+          if (modalBody && modalForm.parentElement !== modalBody) {
+            modalBody.appendChild(modalForm);
+          }
+        }
+      }
+
+      populatePortalAssignmentSelect();
+      renderStudentRecentSubmissions();
+    }
+
+    function renderStudentRecentSubmissions() {
+      const listEl = document.getElementById('studentRecentSubmissionsList');
+      if (!listEl) return;
+
+      if (state.submissionLogs.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">Belum ada penghantaran direkodkan.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = state.submissionLogs.slice(0, 6).map((log) => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-white border border-purple-950/15 rounded-xl px-3.5 py-2.5 text-xs">
+          <div>
+            <span class="font-bold text-purple-950">${escapeHtml(log.studentName)}</span>
+            <span class="text-slate-500">(${escapeHtml(log.className)})</span>
+            <span class="text-slate-700"> — menghantar <strong>${escapeHtml(log.docTitle)}</strong></span>
+          </div>
+          <span class="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+            ${escapeHtml(log.timestamp)}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * =========================================================================
+     * INITIALIZATION & RENDERING
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        // Set default due date input to 7 days ahead
+        const dueInput = document.getElementById('newAssignmentDueDate');
+        if (dueInput) {
+          const nextWeek = new Date();
+          nextWeek.setDate(nextWeek.getDate() + 7);
+          dueInput.value = nextWeek.toISOString().split('T')[0];
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const initialAssignment = params.get('tugasan');
+        if (initialAssignment && state.assignments.some((a) => a.id === initialAssignment)) {
+          state.selectedAssignmentId = initialAssignment;
+        }
+
+        renderAll();
+
+        if (params.get('mod') === 'pelajar' || params.get('borang') === '1') {
+          switchRoleMode('STUDENT');
+        }
+      } catch (err) {
+        console.error('Initialization error:', err);
+        showToast('Ralat Sistem', 'Gagal memuatkan komponen dashboard.', 'error');
+      }
+    });
+
+    function renderAll() {
+      populateClassFilter();
+      renderAssignments();
+      renderInteractiveStudentList();
+      renderSubmissionFeed();
+      renderStudentRecentSubmissions();
+      updateKPIs();
+      renderStudentSubmissionChart();
+      updateQrAndLink();
+      populatePortalAssignmentSelect();
+    }
+
+    /**
+     * =========================================================================
+     * ASSIGNMENTS MANAGEMENT (WHAT STUDENTS NEED TO SUBMIT)
+     * =========================================================================
+     */
+    function handleAddAssignment(event) {
+      event.preventDefault();
+      try {
+        const titleEl = document.getElementById('newAssignmentTitle');
+        const dueEl = document.getElementById('newAssignmentDueDate');
+        const descEl = document.getElementById('newAssignmentDesc');
+
+        const title = titleEl.value.trim();
+        const dueDate = dueEl.value;
+        const description = descEl.value.trim() || 'Dokumen tugasan / latihan lengkap.';
+
+        if (!title || !dueDate) return;
+
+        const newId = 'ASG-' + String(state.assignments.length + 1).padStart(2, '0') + '-' + Math.floor(Math.random() * 90 + 10);
+        const newAssignment = { id: newId, title, dueDate, description };
+
+        state.assignments.unshift(newAssignment);
+        state.selectedAssignmentId = newId;
+
+        // Initialize all students as NOT SUBMITTED (false) for this new assignment
+        state.statusMatrix[newId] = {};
+        state.students.forEach((stu) => {
+          state.statusMatrix[newId][stu.id] = false;
+        });
+
+        titleEl.value = '';
+        descEl.value = '';
+
+        renderAll();
+        pushRecordToGoogleSheets({
+          action: 'ADD_ASSIGNMENT',
+          assignmentId: newId,
+          title,
+          dueDate,
+          description
+        });
+        showToast('Tugasan Ditetapkan', `"${title}" telah ditambah dan dipilih untuk kemaskini.`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Ralat', 'Tidak dapat menambah tugasan.', 'error');
+      }
+    }
+
+    function selectAssignment(assignmentId) {
+      state.selectedAssignmentId = assignmentId;
+      renderAssignments();
+      renderInteractiveStudentList();
+      updateKPIs();
+      updateQrAndLink();
+      populatePortalAssignmentSelect();
+    }
+
+    function deleteAssignment(assignmentId, event) {
+      event.stopPropagation();
+      if (state.assignments.length <= 1) {
+        showToast('Tidak Dibenarkan', 'Sekurang-kurangnya satu tugasan perlu kekal aktif.', 'warning');
+        return;
+      }
+
+      const target = state.assignments.find((a) => a.id === assignmentId);
+      openConfirmModal(
+        'Padam Tugasan',
+        `Padam tugasan "${target ? target.title : assignmentId}" beserta rekod statusnya?`,
+        () => {
+          state.assignments = state.assignments.filter((a) => a.id !== assignmentId);
+          delete state.statusMatrix[assignmentId];
+          if (state.selectedAssignmentId === assignmentId) {
+            state.selectedAssignmentId = state.assignments[0].id;
+          }
+          renderAll();
+          showToast('Tugasan Dipadam', 'Tugasan telah dikeluarkan dari senarai.', 'info');
+        }
+      );
+    }
+
+    function renderAssignments() {
+      const container = document.getElementById('assignmentsList');
+      if (!container) return;
+
+      if (state.assignments.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 italic py-4 text-center">Tiada tugasan ditetapkan.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.assignments.map((asg) => {
+        const isSelected = asg.id === state.selectedAssignmentId;
+        const matrix = state.statusMatrix[asg.id] || {};
+        const doneCount = state.students.filter((s) => Boolean(matrix[s.id])).length;
+        const totalStu = state.students.length;
+
+        return `
+          <div
+            onclick="selectAssignment('${asg.id}')"
+            class="cursor-pointer rounded-xl p-3 border-2 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+              isSelected
+                ? 'bg-purple-900 text-white border-purple-950 shadow-[0_3px_0_#2e1065]'
+                : 'bg-white hover:bg-purple-50 text-slate-900 border-purple-900/20'
+            }"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${
+                  isSelected
+                    ? `<span class="bg-yellow-300 text-purple-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">AKTIF</span>`
+                    : `<span class="bg-purple-100 text-purple-900 text-[10px] font-bold px-2 py-0.5 rounded-full">PILIH</span>`
+                }
+                <span class="text-[11px] ${isSelected ? 'text-purple-200' : 'text-slate-500'} font-medium">
+                  Tarikh Akhir: ${asg.dueDate}
+                </span>
+              </div>
+              <h3 class="font-bold text-sm mt-1 truncate">${escapeHtml(asg.title)}</h3>
+              <p class="text-xs ${isSelected ? 'text-purple-100' : 'text-slate-600'} truncate">
+                ${escapeHtml(asg.description)}
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${
+                isSelected ? 'bg-emerald-400 text-emerald-950' : 'bg-emerald-100 text-emerald-800'
+              }">
+                ${doneCount}/${totalStu} Hantar
+              </span>
+              <button
+                type="button"
+                onclick="deleteAssignment('${asg.id}', event)"
+                class="text-xs px-2 py-1 rounded-lg ${
+                  isSelected ? 'hover:bg-purple-800 text-purple-200' : 'hover:bg-rose-100 text-rose-600'
+                } font-bold cursor-pointer"
+                title="Padam Tugasan"
+              >
+                🗑️
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
+     * INTERACTIVE STUDENT SUBMISSION STATUS ("SIAPA DAH HANTAR, SIAPA BELUM")
+     * =========================================================================
+     */
+    function populateClassFilter() {
+      const select = document.getElementById('classFilterSelect');
+      if (!select) return;
+      const currentVal = select.value;
+      const classes = [...new Set(state.students.map((s) => s.className))];
+
+      select.innerHTML = `<option value="ALL">Semua Kelas</option>` + classes.map((cls) =>
+        `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`
+      ).join('');
+
+      if (classes.includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function toggleStudentSubmissionStatus(studentId) {
+      try {
+        const asgId = state.selectedAssignmentId;
+        const assignment = state.assignments.find((a) => a.id === asgId);
+        const student = state.students.find((s) => s.id === studentId);
+        if (!assignment || !student) return;
+
+        if (!state.statusMatrix[asgId]) {
+          state.statusMatrix[asgId] = {};
+        }
+
+        const nextStatus = !Boolean(state.statusMatrix[asgId][studentId]);
+        state.statusMatrix[asgId][studentId] = nextStatus;
+
+        // Record manual/interactive update to live submission feed & GSheet
+        const nowStr = formatNowTimestamp();
+        state.submissionLogs.unshift({
+          id: 'LOG-' + Date.now(),
+          timestamp: nowStr,
+          assignmentId: assignment.id,
+          assignmentTitle: assignment.title,
+          studentName: student.name,
+          regNo: student.regNo,
+          className: student.className,
+          docTitle: nextStatus ? 'Kemaskini Status: SUDAH HANTAR' : 'Kemaskini Status: BELUM HANTAR',
+          fileName: nextStatus ? 'Dikemaskini di Dashboard' : '-',
+          fileSize: '-',
+          sheetStatus: 'Tersimpan (Simulasi)'
+        });
+
+        renderInteractiveStudentList();
+        renderAssignments();
+        renderSubmissionFeed();
+        updateKPIs();
+        renderStudentSubmissionChart();
+
+        pushRecordToGoogleSheets({
+          action: 'STATUS_UPDATE',
+          timestamp: nowStr,
+          assignmentId: assignment.id,
+          assignmentTitle: assignment.title,
+          studentName: student.name,
+          regNo: student.regNo,
+          className: student.className,
+          status: nextStatus ? 'SUDAH HANTAR' : 'BELUM HANTAR'
+        });
+
+        showToast(
+          nextStatus ? 'Ditanda Sudah Hantar' : 'Ditanda Belum Hantar',
+          `${student.name} (${assignment.title})`,
+          nextStatus ? 'success' : 'warning'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('Ralat', 'Gagal mengemaskini status pelajar.', 'error');
+      }
+    }
+
+    function renderInteractiveStudentList() {
+      const container = document.getElementById('interactiveStudentList');
+      if (!container) return;
+
+      const searchTerm = (document.getElementById('studentSearchInput')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('statusFilterSelect')?.value || 'ALL';
+      const classFilter = document.getElementById('classFilterSelect')?.value || 'ALL';
+
+      const asgId = state.selectedAssignmentId;
+      const matrix = state.statusMatrix[asgId] || {};
+
+      const filteredStudents = state.students.filter((stu) => {
+        const isSubmitted = Boolean(matrix[stu.id]);
+        const matchesSearch =
+          !searchTerm ||
+          stu.name.toLowerCase().includes(searchTerm) ||
+          stu.regNo.toLowerCase().includes(searchTerm) ||
+          stu.className.toLowerCase().includes(searchTerm);
+
+        const matchesStatus =
+          statusFilter === 'ALL' ||
+          (statusFilter === 'SUBMITTED' && isSubmitted) ||
+          (statusFilter === 'PENDING' && !isSubmitted);
+
+        const matchesClass = classFilter === 'ALL' || stu.className === classFilter;
+
+        return matchesSearch && matchesStatus && matchesClass;
+      });
+
+      if (filteredStudents.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 bg-white/70 rounded-xl border border-dashed border-slate-300 text-xs text-slate-500">
+            Tiada rekod pelajar sepadan dengan tapisan semasa.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredStudents.map((stu) => {
+        const isSubmitted = Boolean(matrix[stu.id]);
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border-2 transition ${
+            isSubmitted
+              ? 'bg-emerald-50/90 border-emerald-500/50'
+              : 'bg-white border-purple-950/15 hover:border-purple-400'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm text-purple-950">${escapeHtml(stu.name)}</span>
+                <span class="text-[11px] font-mono bg-purple-100 text-purple-900 px-2 py-0.5 rounded-md font-semibold">
+                  ${escapeHtml(stu.regNo)}
+                </span>
+                <span class="text-[11px] bg-sky-100 text-sky-900 px-2 py-0.5 rounded-md font-semibold">
+                  ${escapeHtml(stu.className)}
+                </span>
+              </div>
+              <p class="text-xs mt-1 font-semibold ${isSubmitted ? 'text-emerald-700' : 'text-rose-600'}">
+                ${isSubmitted ? '✅ Status: Sudah Menghantar' : '⏳ Status: Belum Menghantar'}
+              </p>
+            </div>
+
+            <!-- Interactive Toggle Button -->
+            <button
+              type="button"
+              onclick="toggleStudentSubmissionStatus('${stu.id}')"
+              class="poster-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer flex items-center justify-center gap-1.5 ${
+                isSubmitted
+                  ? 'bg-emerald-500 hover:bg-emerald-400 text-white'
+                  : 'bg-amber-300 hover:bg-amber-200 text-purple-950'
+              }"
+            >
+              <span>${isSubmitted ? '✓ Dah Hantar' : 'Tanda Dah Hantar'}</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openAddStudentModal() {
+      document.getElementById('addStudentModal')?.classList.remove('hidden');
+    }
+
+    function closeAddStudentModal() {
+      document.getElementById('addStudentModal')?.classList.add('hidden');
+    }
+
+    function handleAddStudent(event) {
+      event.preventDefault();
+      try {
+        const nameEl = document.getElementById('newStudentName');
+        const regEl = document.getElementById('newStudentReg');
+        const clsEl = document.getElementById('newStudentClass');
+
+        const name = nameEl.value.trim();
+        const regNo = regEl.value.trim().toUpperCase();
+        const className = clsEl.value.trim();
+
+        if (!name || !regNo || !className) return;
+
+        const newStuId = 'STU-' + String(state.students.length + 1).padStart(2, '0') + '-' + Math.floor(Math.random() * 90 + 10);
+        state.students.push({ id: newStuId, name, regNo, className });
+
+        // Initialize status false for all existing assignments
+        state.assignments.forEach((asg) => {
+          if (!state.statusMatrix[asg.id]) state.statusMatrix[asg.id] = {};
+          state.statusMatrix[asg.id][newStuId] = false;
+        });
+
+        nameEl.value = '';
+        regEl.value = '';
+        clsEl.value = '';
+        closeAddStudentModal();
+        renderAll();
+        showToast('Pelajar Ditambah', `${name} (${regNo}) dimasukkan ke senarai kelas.`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Ralat', 'Gagal menambah pelajar.', 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * STUDENT FORM SUBMISSION VIA QR / PORTAL MODAL
+     * Fields: Nama, No Pendaftaran, Kelas, Tajuk Dokumen, Upload
+     * =========================================================================
+     */
+    function populatePortalAssignmentSelect() {
+      const select = document.getElementById('formAssignmentSelect');
+      if (!select) return;
+      select.innerHTML = state.assignments.map((asg) =>
+        `<option value="${asg.id}" ${asg.id === state.selectedAssignmentId ? 'selected' : ''}>${escapeHtml(asg.title)}</option>`
+      ).join('');
+    }
+
+    function openStudentPortalModal() {
+      populatePortalAssignmentSelect();
+      document.getElementById('studentPortalModal')?.classList.remove('hidden');
+    }
+
+    function closeStudentPortalModal() {
+      document.getElementById('studentPortalModal')?.classList.add('hidden');
+    }
+
+    function handleFileSelection(event) {
+      const file = event.target.files && event.target.files[0];
+      const infoEl = document.getElementById('selectedFileInfo');
+      if (!file) {
+        state.pendingUploadedFile = null;
+        if (infoEl) infoEl.textContent = 'Tiada fail dipilih lagi. Maksimum 10MB disyorkan.';
+        return;
+      }
+
+      const sizeKB = Math.round(file.size / 1024);
+      const sizeText = sizeKB >= 1024 ? (file.size / (1024 * 1024)).toFixed(2) + ' MB' : sizeKB + ' KB';
+
+      state.pendingUploadedFile = {
+        name: file.name,
+        size: sizeText,
+        type: file.type || 'Dokumen'
+      };
+
+      if (infoEl) {
+        infoEl.innerHTML = `<span class="text-emerald-700 font-bold">📎 Fail dipilih:</span> ${escapeHtml(file.name)} (${sizeText})`;
+      }
+    }
+
+    function handleStudentFormSubmit(event) {
+      event.preventDefault();
+      try {
+        const assignmentId = document.getElementById('formAssignmentSelect').value;
+        const studentName = document.getElementById('studentNameInput').value.trim();
+        const regNo = document.getElementById('studentRegNoInput').value.trim().toUpperCase();
+        const className = document.getElementById('studentClassInput').value.trim();
+        const docTitle = document.getElementById('docTitleInput').value.trim();
+        const fileInput = document.getElementById('docFileInput');
+
+        const fileObj = state.pendingUploadedFile || (fileInput.files[0] ? {
+          name: fileInput.files[0].name,
+          size: Math.max(1, Math.round(fileInput.files[0].size / 1024)) + ' KB'
+        } : null);
+
+        if (!assignmentId || !studentName || !regNo || !className || !docTitle || !fileObj) {
+          showToast('Maklumat Tidak Lengkap', 'Sila isi semua ruangan termasuk muat naik dokumen.', 'warning');
+          return;
+        }
+
+        const assignment = state.assignments.find((a) => a.id === assignmentId) || state.assignments[0];
+
+        // Match existing student by regNo or name, or register new student into roster
+        let matchedStudent = state.students.find(
+          (s) => s.regNo.toUpperCase() === regNo || s.name.toLowerCase() === studentName.toLowerCase()
+        );
+
+        if (!matchedStudent) {
+          const newId = 'STU-' + String(state.students.length + 1).padStart(2, '0') + '-' + Math.floor(Math.random() * 90 + 10);
+          matchedStudent = { id: newId, name: studentName, regNo, className };
+          state.students.push(matchedStudent);
+          state.assignments.forEach((a) => {
+            if (!state.statusMatrix[a.id]) state.statusMatrix[a.id] = {};
+            state.statusMatrix[a.id][newId] = false;
+          });
+        } else {
+          // Update class/name casing if needed
+          matchedStudent.className = className;
+        }
+
+        // Mark student as SUBMITTED for this assignment
+        if (!state.statusMatrix[assignment.id]) state.statusMatrix[assignment.id] = {};
+        state.statusMatrix[assignment.id][matchedStudent.id] = true;
+        state.selectedAssignmentId = assignment.id;
+
+        const nowStr = formatNowTimestamp();
+        const newLog = {
+          id: 'LOG-' + Date.now(),
+          timestamp: nowStr,
+          assignmentId: assignment.id,
+          assignmentTitle: assignment.title,
+          studentName,
+          regNo,
+          className,
+          docTitle,
+          fileName: fileObj.name,
+          fileSize: fileObj.size,
+          sheetStatus: state.gsheetWebhookUrl ? 'Diselaraskan ke GSheet' : 'Tersimpan (Simulasi)'
+        };
+
+        state.submissionLogs.unshift(newLog);
+
+        // Reset student form
+        document.getElementById('studentSubmissionForm').reset();
+        state.pendingUploadedFile = null;
+        document.getElementById('selectedFileInfo').textContent = 'Tiada fail dipilih lagi. Maksimum 10MB disyorkan.';
+
+        closeStudentPortalModal();
+        renderAll();
+
+        pushRecordToGoogleSheets({
+          action: 'STUDENT_SUBMISSION',
+          timestamp: nowStr,
+          assignmentId: assignment.id,
+          assignmentTitle: assignment.title,
+          studentName,
+          regNo,
+          className,
+          docTitle,
+          fileName: fileObj.name,
+          fileSize: fileObj.size,
+          status: 'SUDAH HANTAR'
+        });
+
+        showToast(
+          'Penghantaran Berjaya!',
+          `Dokumen "${docTitle}" oleh ${studentName} telah direkodkan.`,
+          'success'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('Ralat Penghantaran', 'Gagal memproses borang penghantaran.', 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * QR CODE & SHAREABLE SUBMISSION LINK
+     * =========================================================================
+     */
+    function buildSubmissionLink() {
+      const baseUrl = window.location.href.split('#')[0].split('?')[0];
+      const safeBase = baseUrl && baseUrl.startsWith('http') ? baseUrl : 'https://portal-tugasan-pelajar.app';
+      return `${safeBase}?mod=pelajar&tugasan=${encodeURIComponent(state.selectedAssignmentId)}`;
+    }
+
+    function updateQrAndLink() {
+      const linkInput = document.getElementById('submissionLinkInput');
+      const labelEl = document.getElementById('qrSelectedAssignmentLabel');
+      const activeAsg = state.assignments.find((a) => a.id === state.selectedAssignmentId);
+
+      const url = buildSubmissionLink();
+      if (linkInput) linkInput.value = url;
+      if (labelEl) labelEl.textContent = activeAsg ? activeAsg.title : '-';
+
+      regenerateQrCode(url);
+    }
+
+    function regenerateQrCode(customUrl) {
+      const container = document.getElementById('qrcodeContainer');
+      if (!container) return;
+
+      container.innerHTML = '';
+      const targetUrl = typeof customUrl === 'string' && customUrl.length > 0 ? customUrl : buildSubmissionLink();
+
+      try {
+        if (typeof QRCode !== 'undefined') {
+          qrCodeInstance = new QRCode(container, {
+            text: targetUrl,
+            width: 144,
+            height: 144,
+            colorDark: '#2e1065',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          container.innerHTML = `<span class="text-xs text-slate-500">QR sedia</span>`;
+        }
+      } catch (e) {
+        container.innerHTML = `<span class="text-xs text-rose-600">Gagal jana QR</span>`;
+      }
+    }
+
+    function copySubmissionLink() {
+      const input = document.getElementById('submissionLinkInput');
+      if (!input) return;
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Pautan Disalin', 'Link borang penghantaran pelajar telah disalin.', 'success');
+      } catch (e) {
+        showToast('Salin Manual', 'Sila salin pautan dari kotak teks.', 'info');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * LIVE SUBMISSION FEED TABLE & KPIs
+     * =========================================================================
+     */
+    function renderSubmissionFeed() {
+      const tbody = document.getElementById('submissionFeedBody');
+      if (!tbody) return;
+
+      if (state.submissionLogs.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 px-4 text-center text-slate-500 text-xs">
+              Belum ada kemaskini penghantaran direkodkan.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.submissionLogs.map((log) => `
+        <tr class="hover:bg-purple-50/60 transition">
+          <td class="py-2.5 px-3 sm:px-4 whitespace-nowrap text-xs text-slate-600 font-mono">${escapeHtml(log.timestamp)}</td>
+          <td class="py-2.5 px-3 sm:px-4 font-bold text-purple-950">${escapeHtml(log.studentName)}</td>
+          <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-700">${escapeHtml(log.regNo)}</td>
+          <td class="py-2.5 px-3 sm:px-4">
+            <span class="bg-sky-100 text-sky-900 text-xs font-semibold px-2 py-0.5 rounded-md">${escapeHtml(log.className)}</span>
+          </td>
+          <td class="py-2.5 px-3 sm:px-4 text-xs">
+            <div class="font-bold text-slate-800">${escapeHtml(log.docTitle)}</div>
+            <div class="text-slate-500 text-[11px] truncate max-w-[220px]">${escapeHtml(log.assignmentTitle)}</div>
+          </td>
+          <td class="py-2.5 px-3 sm:px-4 text-xs">
+            <span class="inline-flex items-center gap-1 bg-purple-100 text-purple-900 font-semibold px-2 py-1 rounded-lg">
+              📎 ${escapeHtml(log.fileName)}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 sm:px-4 whitespace-nowrap text-xs">
+            <span class="bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-2.5 py-1 rounded-full">
+              ✓ ${escapeHtml(log.sheetStatus)}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateKPIs() {
+      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || state.assignments[0];
+      const matrix = asg ? (state.statusMatrix[asg.id] || {}) : {};
+      const totalStu = state.students.length;
+      const submittedCount = state.students.filter((s) => Boolean(matrix[s.id])).length;
+      const pendingCount = Math.max(0, totalStu - submittedCount);
+      const rate = totalStu > 0 ? Math.round((submittedCount / totalStu) * 100) : 0;
+
+      document.getElementById('kpiTotalAssignments').textContent = state.assignments.length;
+      document.getElementById('kpiActiveAssignmentName').textContent = asg ? asg.title : '-';
+      document.getElementById('kpiSubmittedCount').textContent = submittedCount;
+      document.getElementById('kpiSubmittedRate').textContent = `${rate}% pelajar telah menghantar`;
+      document.getElementById('kpiPendingCount').textContent = pendingCount;
+      document.getElementById('kpiSheetRecords').textContent = state.submissionLogs.length;
+    }
+
+    /**
+     * =========================================================================
+     * STUDENT SUBMISSION STATUS CHART (CHART.JS)
+     * Shows each student's submission status across assigned tasks
+     * =========================================================================
+     */
+    function renderStudentSubmissionChart() {
+      const canvas = document.getElementById('studentSubmissionChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const labels = state.students.map((stu) => {
+        const shortName = stu.name.split(' ').slice(0, 2).join(' ');
+        return `${shortName} (${stu.className})`;
+      });
+
+      const submittedPerStudent = state.students.map((stu) => {
+        return state.assignments.reduce((acc, asg) => {
+          const done = Boolean(state.statusMatrix[asg.id] && state.statusMatrix[asg.id][stu.id]);
+          return acc + (done ? 1 : 0);
+        }, 0);
+      });
+
+      const pendingPerStudent = state.students.map((stu, idx) => {
+        return Math.max(0, state.assignments.length - submittedPerStudent[idx]);
+      });
+
+      if (submissionChartInstance) {
+        submissionChartInstance.destroy();
+      }
+
+      const ctx = canvas.getContext('2d');
+      submissionChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Sudah Hantar',
+              data: submittedPerStudent,
+              backgroundColor: '#16a34a',
+              borderColor: '#14532d',
+              borderWidth: 2,
+              borderRadius: 6
+            },
+            {
+              label: 'Belum Hantar',
+              data: pendingPerStudent,
+              backgroundColor: '#f43f5e',
+              borderColor: '#881337',
+              borderWidth: 2,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          scales: {
+            x: {
+              stacked: true,
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                color: '#1e1b4b',
+                font: { weight: 'bold', size: 11 }
+              },
+              grid: { color: 'rgba(59, 7, 100, 0.08)' }
+            },
+            y: {
+              stacked: true,
+              ticks: {
+                color: '#2e1065',
+                font: { weight: 'bold', size: 11 }
+              },
+              grid: { display: false }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#2e1065',
+                font: { weight: 'bold', size: 12 },
+                usePointStyle: true
+              }
+            },
+            tooltip: {
+              backgroundColor: '#2e1065',
+              titleColor: '#fde047',
+              bodyColor: '#ffffff',
+              padding: 10,
+              cornerRadius: 10
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * GOOGLE SHEETS DATABASE SYNC & CSV EXPORT
+     * =========================================================================
+     */
+    function toggleGsheetConfigPanel() {
+      document.getElementById('gsheetConfigPanel')?.classList.toggle('hidden');
+    }
+
+    function saveGsheetWebhook() {
+      const urlInput = document.getElementById('gsheetWebhookUrl');
+      const url = (urlInput?.value || '').trim();
+      state.gsheetWebhookUrl = url;
+
+      const badge = document.getElementById('gsheetBadge');
+      if (url) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-emerald-300 text-emerald-950 border border-emerald-950';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-900"></span> GSheet Webhook Aktif`;
+        showToast('URL Disimpan', 'Pautan Google Apps Script telah ditetapkan.', 'success');
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-amber-300 text-purple-950 border border-purple-950';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-purple-900 animate-pulse"></span> Mod Simulasi GSheet Aktif (Sedia Sambung Webhook)`;
+        showToast('Mod Simulasi', 'URL kosong — menggunakan mod rekod simulasi GSheet.', 'info');
+      }
+    }
+
+    async function pushRecordToGoogleSheets(payload) {
+      state.lastSyncedAt = formatNowTimestamp();
+      document.getElementById('lastSyncText').textContent = `Kemaskini terakhir: ${state.lastSyncedAt}`;
+
+      if (!state.gsheetWebhookUrl) {
+        return; // Simulated GSheet mode
+      }
+
+      try {
+        await fetch(state.gsheetWebhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('GSheet webhook warning:', err);
+      }
+    }
+
+    function syncAllToGoogleSheets() {
+      const snapshot = {
+        action: 'FULL_DASHBOARD_SYNC',
+        syncedAt: formatNowTimestamp(),
+        assignments: state.assignments,
+        students: state.students,
+        statusMatrix: state.statusMatrix,
+        logs: state.submissionLogs
+      };
+
+      pushRecordToGoogleSheets(snapshot);
+      state.submissionLogs.forEach((log) => {
+        log.sheetStatus = state.gsheetWebhookUrl ? 'Diselaraskan ke GSheet' : 'Tersimpan (Simulasi)';
+      });
+      renderSubmissionFeed();
+      showToast(
+        'Penyelarasan GSheet Selesai',
+        `${state.submissionLogs.length} rekod penghantaran telah dikemaskini.`,
+        'success'
+      );
+    }
+
+    function downloadCsvForGsheet() {
+      try {
+        const headers = ['Masa', 'Nama Pelajar', 'No Pendaftaran', 'Kelas', 'Tugasan', 'Tajuk Dokumen', 'Nama Fail', 'Status GSheet'];
+        const rows = state.submissionLogs.map((log) => [
+          log.timestamp,
+          log.studentName,
+          log.regNo,
+          log.className,
+          log.assignmentTitle,
+          log.docTitle,
+          log.fileName,
+          log.sheetStatus
+        ]);
+
+        const csvContent =
+          'data:text/csv;charset=utf-8,' +
+          [headers, ...rows]
+            .map((row) => row.map((cell) => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
+            .join('\n');
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement('a');
+        link.setAttribute('href', encodedUri);
+        link.setAttribute('download', 'rekod_penghantaran_gsheet.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('CSV Dimuat Turun', 'Fail CSV sedia diimport ke Google Sheets.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Ralat Eksport', 'Gagal menjana fail CSV.', 'error');
+      }
+    }
+
+    function clearSubmissionLogsConfirm() {
+      if (state.submissionLogs.length === 0) return;
+      openConfirmModal(
+        'Kosongkan Log Penghantaran',
+        'Padam semua rekod dalam senarai kemaskini penghantaran semasa?',
+        () => {
+          state.submissionLogs = [];
+          renderSubmissionFeed();
+          updateKPIs();
+          showToast('Log Dikosongkan', 'Senarai kemaskini semasa telah dikosongkan.', 'info');
+        }
+      );
+    }
+
+    /**
+     * =========================================================================
+     * UI HELPERS: TOAST NOTIFICATIONS & CONFIRM MODAL
+     * =========================================================================
+     */
+    let toastTimer = null;
+
+    function showToast(title, message, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const titleEl = document.getElementById('toastTitle');
+      const msgEl = document.getElementById('toastMessage');
+      const iconEl = document.getElementById('toastIcon');
+      if (!box || !titleEl || !msgEl || !iconEl) return;
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+
+      if (type === 'success') iconEl.textContent = '✅';
+      else if (type === 'warning') iconEl.textContent = '⚠️';
+      else if (type === 'error') iconEl.textContent = '❌';
+      else iconEl.textContent = 'ℹ️';
+
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        hideToast();
+      }, 3600);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBox')?.classList.add('hidden');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      pendingConfirmCallback = onConfirm;
+
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+
+      okBtn.onclick = () => {
+        const cb = pendingConfirmCallback;
+        closeConfirmModal();
+        if (typeof cb === 'function') cb();
+      };
+      cancelBtn.onclick = closeConfirmModal;
+
+      document.getElementById('confirmModal')?.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmCallback = null;
+      document.getElementById('confirmModal')?.classList.add('hidden');
+    }
+
+    function formatNowTimestamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
