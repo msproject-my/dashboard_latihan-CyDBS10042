@@ -962,13 +962,21 @@
      * Memasang kawalan asas bagi menghalang klik kanan, copy/cut/selectall serta pintasan sumber.
      */
     function enableAntiCopyGuards() {
+      const isAllowedLinkTarget = (target) => {
+        if (!target) return false;
+        if (target.id === 'shareSubmissionLink') return true;
+        return Boolean(target.closest && target.closest('#shareSubmissionLink'));
+      };
+
       document.addEventListener('contextmenu', (e) => {
+        if (isAllowedLinkTarget(e.target)) return;
         e.preventDefault();
         showToast('Akses Disekat', 'Klik kanan tidak dibenarkan pada halaman ini.', 'warning');
       });
 
       ['copy', 'cut', 'selectstart', 'dragstart'].forEach((evtName) => {
         document.addEventListener(evtName, (e) => {
+          if (isAllowedLinkTarget(e.target)) return;
           const tag = e.target?.tagName?.toLowerCase() || '';
           const isEditableInput = tag === 'input' || tag === 'textarea';
           if (evtName === 'selectstart' && isEditableInput) return;
@@ -983,6 +991,7 @@
       });
 
       document.addEventListener('keydown', (e) => {
+        if (isAllowedLinkTarget(e.target)) return;
         const key = (e.key || '').toLowerCase();
         const isCtrlOrMeta = e.ctrlKey || e.metaKey;
 
