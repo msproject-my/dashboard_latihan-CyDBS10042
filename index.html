@@ -495,54 +495,54 @@
               <label for="rosterNameInput" class="block text-xs font-extrabold text-[#1e1035] mb-1">
                 Nama Pelajar <span class="text-pink-600">*</span>
               </label>
+      <!-- Baris 1: Tetapkan Tugasan -->
+      <div class="grid grid-cols-1 gap-6 xl:gap-8">
+
+        <!-- Tetapkan Tugasan Baru -->
+        <div class="poster-card p-5 sm:p-6 xl:p-7">
+          <h3 class="font-poster text-lg sm:text-xl font-bold text-[#1e1035] mb-4">
+            Tetapkan Tugasan / Latihan Baharu
+          </h3>
+
+          <form id="addAssignmentForm" onsubmit="handleAddAssignment(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5">
+            <div class="sm:col-span-2">
+              <label for="newAssignmentTitle" class="block text-xs font-extrabold text-[#1e1035] mb-1">
+                Tajuk Tugasan / Latihan <span class="text-pink-600">*</span>
+              </label>
               <input
-                id="rosterNameInput"
+                id="newAssignmentTitle"
                 type="text"
                 required
-                placeholder="Nama penuh pelajar"
+                placeholder="Contoh: Latihan 1 - Gerakan Linear"
                 class="w-full px-3.5 py-2 rounded-xl bg-[#fffbeb] border-2 border-[#1e1035] text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-purple-500"
               />
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="rosterRegInput" class="block text-xs font-extrabold text-[#1e1035] mb-1">
-                  No Pendaftaran <span class="text-pink-600">*</span>
-                </label>
-                <input
-                  id="rosterRegInput"
-                  type="text"
-                  required
-                  placeholder="No. daftar"
-                  class="w-full px-3 py-2 rounded-xl bg-[#fffbeb] border-2 border-[#1e1035] text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
-
-              <div>
-                <label for="rosterClassInput" class="block text-xs font-extrabold text-[#1e1035] mb-1">
-                  Kelas <span class="text-pink-600">*</span>
-                </label>
-                <input
-                  id="rosterClassInput"
-                  type="text"
-                  required
-                  placeholder="Kelas"
-                  class="w-full px-3 py-2 rounded-xl bg-[#fffbeb] border-2 border-[#1e1035] text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
+            <div>
+              <label for="newAssignmentDueDate" class="block text-xs font-extrabold text-[#1e1035] mb-1">
+                Tarikh Akhir <span class="text-pink-600">*</span>
+              </label>
+              <input
+                id="newAssignmentDueDate"
+                type="date"
+                required
+                class="w-full px-3 py-2 rounded-xl bg-[#fffbeb] border-2 border-[#1e1035] text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
             </div>
 
-            <button
-              type="submit"
-              class="w-full poster-btn py-2.5 px-4 rounded-xl bg-[#06b6d4] text-[#1e1035] font-extrabold text-xs sm:text-sm cursor-pointer"
-            >
-              + Tambah Pelajar ke Senarai
-            </button>
+            <div class="sm:col-span-3">
+              <button
+                type="submit"
+                class="poster-btn px-5 py-2.5 rounded-xl bg-[#7c3aed] text-white font-extrabold text-xs sm:text-sm cursor-pointer"
+              >
+                + Tetapkan & Hantar ke Portal Pelajar
+              </button>
+            </div>
           </form>
 
-          <div id="rosterPreviewList" class="max-h-40 overflow-y-auto space-y-2 pr-1">
-            <div class="rounded-xl border-2 border-dashed border-[#1e1035]/25 p-3 text-center text-xs font-bold text-[#1e1035]/70">
-              Belum ada pelajar didaftarkan.
+          <div id="lecturerAssignmentsList" class="space-y-2.5">
+            <div class="rounded-xl border-2 border-dashed border-[#1e1035]/25 p-4 text-center text-xs sm:text-sm font-bold text-[#1e1035]/70">
+              Tiada tugasan ditetapkan lagi.
             </div>
           </div>
         </div>
@@ -669,7 +669,7 @@
               Kemaskini Interaktif Penghantaran Pelajar
             </h3>
             <p class="text-xs sm:text-sm font-semibold text-[#1e1035]/75">
-              Klik status setiap pelajar untuk menukar antara Sudah Hantar dan Belum Hantar.
+              Semak dan kemaskini status penghantaran pelajar yang telah menghantar atau disenaraikan bagi tugasan aktif.
             </p>
           </div>
 
@@ -694,7 +694,7 @@
 
         <div id="interactiveStudentList" class="space-y-3">
           <div class="rounded-xl border-2 border-dashed border-[#1e1035]/25 p-5 text-center text-xs sm:text-sm font-bold text-[#1e1035]/70">
-            Tiada rekod pelajar atau tugasan untuk dikemaskini buat masa ini.
+            Belum ada rekod penghantaran pelajar untuk tugasan yang diberikan.
           </div>
         </div>
       </div>
@@ -1054,7 +1054,7 @@
 
       state.assignments.unshift(newAssignment);
 
-      // Set status 'pending' secara lalai bagi semua pelajar sedia ada
+      // Set status 'pending' secara lalai bagi pelajar yang sudah wujud dalam rekod penghantaran
       state.students.forEach((st) => {
         const key = `${st.id}__${newAssignment.id}`;
         if (!state.statusMatrix[key]) {
@@ -1088,106 +1088,6 @@
       saveStateToStorage();
       renderAll();
       showToast('Tugasan Dipadam', 'Tugasan dan rekod berkaitan telah dibuang.', 'info');
-    }
-
-    /**
-     * Mendaftarkan pelajar baharu ke dalam senarai kelas.
-     */
-    function handleAddStudent(event) {
-      event.preventDefault();
-      const nameInput = document.getElementById('rosterNameInput');
-      const regInput = document.getElementById('rosterRegInput');
-      const classInput = document.getElementById('rosterClassInput');
-
-      const name = nameInput.value.trim();
-      const regNo = regInput.value.trim();
-      const studentClass = classInput.value.trim();
-      if (!name || !regNo || !studentClass) return;
-
-      // Semak jika pelajar sudah wujud (contohnya daripada penghantaran awal sebelum didaftarkan)
-      const existingIndex = state.students.findIndex(
-        (s) => s.regNo.toLowerCase() === regNo.toLowerCase() || s.name.toLowerCase() === name.toLowerCase()
-      );
-
-      let targetStudent;
-      if (existingIndex !== -1) {
-        const existingStudent = state.students[existingIndex];
-        const oldId = existingStudent.id;
-        targetStudent = {
-          ...existingStudent,
-          name,
-          regNo,
-          className: studentClass
-        };
-        state.students[existingIndex] = targetStudent;
-
-        // Pindahkan status tugasan lama ke ID pelajar yang sama dan bersihkan kunci lama jika berbeza
-        if (oldId !== targetStudent.id) {
-          state.assignments.forEach((asg) => {
-            const oldKey = `${oldId}__${asg.id}`;
-            const newKey = `${targetStudent.id}__${asg.id}`;
-            if (state.statusMatrix[oldKey]) {
-              state.statusMatrix[newKey] = state.statusMatrix[oldKey];
-              delete state.statusMatrix[oldKey];
-            }
-          });
-        }
-
-        // Selaraskan studentId pada log penghantaran sedia ada
-        state.submissionLogs.forEach((log) => {
-          if (
-            log.studentId === oldId ||
-            (log.regNo && log.regNo.toLowerCase() === regNo.toLowerCase()) ||
-            (log.studentName && log.studentName.toLowerCase() === name.toLowerCase())
-          ) {
-            log.studentId = targetStudent.id;
-            log.studentName = name;
-            log.regNo = regNo;
-            log.className = studentClass;
-          }
-        });
-      } else {
-        targetStudent = {
-          id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          name,
-          regNo,
-          className: studentClass
-        };
-        state.students.push(targetStudent);
-      }
-
-      state.assignments.forEach((asg) => {
-        const key = `${targetStudent.id}__${asg.id}`;
-        if (!state.statusMatrix[key]) {
-          state.statusMatrix[key] = 'pending';
-        }
-      });
-
-      saveStateToStorage();
-      nameInput.value = '';
-      regInput.value = '';
-      classInput.value = '';
-      renderAll();
-      showToast(
-        existingIndex !== -1 ? 'Rekod Pelajar Dikemaskini' : 'Pelajar Ditambah',
-        `${name} (${studentClass}) telah diselaraskan dalam senarai kelas.`,
-        'success'
-      );
-    }
-
-    /**
-     * Memadam pelajar berdasarkan ID.
-     */
-    function deleteStudent(studentId) {
-      state.students = state.students.filter((s) => s.id !== studentId);
-      Object.keys(state.statusMatrix).forEach((key) => {
-        if (key.startsWith(`${studentId}__`)) {
-          delete state.statusMatrix[key];
-        }
-      });
-      saveStateToStorage();
-      renderAll();
-      showToast('Pelajar Dibuang', 'Rekod pelajar telah dikeluarkan daripada senarai.', 'info');
     }
 
     /**
@@ -1252,7 +1152,7 @@
       const dueDate = assignment ? assignment.dueDate : '';
       const isLate = Boolean(dueDate && submissionDate && submissionDate > dueDate);
 
-      // Padankan dengan pelajar berdaftar jika ada (berdasarkan No Pendaftaran atau Nama)
+      // Padankan dengan rekod pelajar sedia ada jika ada (berdasarkan No Pendaftaran atau Nama), atau cipta entri baharu secara automatik
       let matchedStudent = state.students.find(
         (s) => s.regNo.toLowerCase() === regNo.toLowerCase() || s.name.toLowerCase() === name.toLowerCase()
       );
@@ -1350,7 +1250,7 @@
     }
 
     /**
-     * Menyemak sama ada sesuatu tugasan telah selesai (semua pelajar sudah hantar).
+     * Menyemak sama ada sesuatu tugasan telah selesai (semua pelajar yang direkodkan sudah hantar).
      */
     function isAssignmentCompleted(assignmentId) {
       if (!state.students.length) return false;
@@ -1358,7 +1258,7 @@
     }
 
     /**
-     * Mengosongkan semua data dalam dashboard selepas pengesahan dua langkah ringkas di UI.
+     * Mengosongkan semua data dalam dashboard.
      */
     function clearAllDashboardData() {
       state.assignments = [];
@@ -1368,7 +1268,7 @@
       state.lastGsheetSync = null;
       saveStateToStorage();
       renderAll();
-      showToast('Dashboard Dikosongkan', 'Semua data tugasan, pelajar dan rekod telah dikosongkan.', 'info');
+      showToast('Dashboard Dikosongkan', 'Semua data tugasan dan rekod penghantaran telah dikosongkan.', 'info');
     }
 
     /**
@@ -1711,7 +1611,6 @@
     function renderLecturerDashboard() {
       renderLecturerStats();
       renderLecturerAssignments();
-      renderRosterPreview();
       renderGsheetStatus();
       populateFilters();
       renderInteractiveStudentList();
@@ -1773,7 +1672,7 @@
                   <span class="px-2.5 py-0.5 rounded-full border border-[#1e1035] text-[11px] font-extrabold ${
                     completed ? 'bg-[#dcfce7] text-[#1e1035]' : 'bg-[#fef9c3] text-[#1e1035]'
                   }">
-                    ${completed ? 'Selesai' : `Dalam Proses (${doneStudents}/${totalStudents})`}
+                    ${completed ? 'Selesai' : `Dihantar (${doneStudents}/${totalStudents})`}
                   </span>
                 </div>
                 <p class="text-xs font-bold text-[#1e1035]/75 mt-1">Tarikh Akhir: ${escapeHtml(a.dueDate || '-')}</p>
@@ -1788,41 +1687,6 @@
             </div>
           `;
         })
-        .join('');
-    }
-
-    /**
-     * Memaparkan senarai ringkas pelajar berdaftar.
-     */
-    function renderRosterPreview() {
-      const container = document.getElementById('rosterPreviewList');
-      if (!container) return;
-
-      if (!state.students.length) {
-        container.innerHTML = `
-          <div class="rounded-xl border-2 border-dashed border-[#1e1035]/25 p-3 text-center text-xs font-bold text-[#1e1035]/70">
-            Belum ada pelajar didaftarkan.
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = state.students
-        .map((st) => `
-          <div class="rounded-xl border-2 border-[#1e1035] bg-[#fffbeb] px-3 py-2 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold text-[#1e1035] truncate">${escapeHtml(st.name)}</p>
-              <p class="text-[11px] font-bold text-[#1e1035]/70 truncate">${escapeHtml(st.regNo)} • ${escapeHtml(st.className)}</p>
-            </div>
-            <button
-              type="button"
-              onclick="deleteStudent('${escapeHtml(st.id)}')"
-              class="px-2.5 py-1 rounded-lg bg-[#fce7f3] border border-[#1e1035] text-[11px] font-extrabold text-[#1e1035] cursor-pointer shrink-0"
-            >
-              Buang
-            </button>
-          </div>
-        `)
         .join('');
     }
 
@@ -1874,7 +1738,7 @@
       if (!filteredStudents.length || !filteredAssignments.length) {
         container.innerHTML = `
           <div class="rounded-xl border-2 border-dashed border-[#1e1035]/25 p-5 text-center text-xs sm:text-sm font-bold text-[#1e1035]/70">
-            Tiada rekod pelajar atau tugasan untuk dipaparkan.
+            Belum ada rekod penghantaran pelajar untuk dipaparkan.
           </div>
         `;
         return;
@@ -1970,7 +1834,7 @@
       if (!state.students.length || !state.assignments.length) {
         container.innerHTML = `
           <div class="rounded-xl border-2 border-dashed border-[#1e1035]/25 p-5 text-center text-xs sm:text-sm font-bold text-[#1e1035]/70">
-            Graf akan dipaparkan apabila pelajar & tugasan ditambah.
+            Graf akan dipaparkan apabila tugasan diberikan dan penghantaran pelajar direkodkan.
           </div>
         `;
         return;
