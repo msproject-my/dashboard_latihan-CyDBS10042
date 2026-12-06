@@ -808,7 +808,7 @@
     /**
      * Kunci penyimpanan tempatan (localStorage) untuk mengekalkan data sepanjang sesi.
      */
-    const STORAGE_KEY = 'poster_tugasan_pelajar_v3';
+    const STORAGE_KEY = 'poster_tugasan_pelajar_v4_kosong';
 
     /**
      * Rujukan instance Chart.js.
@@ -821,93 +821,16 @@
     let isLecturerAuthenticated = false;
 
     /**
-     * Struktur data utama aplikasi.
+     * Struktur data utama aplikasi (dikosongkan supaya sedia menerima data baharu).
      */
     let state = {
-      assignments: [
-        {
-          id: 'ASG-01',
-          title: 'Latihan 1: Gerakan Linear & Sesaran',
-          dueDate: '2026-12-10',
-          description: 'Lengkapkan pengiraan sesaran, halaju dan pecutan daripada data pita detik.'
-        },
-        {
-          id: 'ASG-02',
-          title: 'Laporan Amali 1: Hukum Gerakan',
-          dueDate: '2026-12-18',
-          description: 'Muat naik laporan amali lengkap bersama perbincangan dan kesimpulan.'
-        }
-      ],
-      selectedAssignmentId: 'ASG-01',
-      students: [
-        { id: 'STU-01', name: 'Aisyah Humaira', regNo: '20DDT24F1001', className: 'DDT4A' },
-        { id: 'STU-02', name: 'Danial Hakim', regNo: '20DDT24F1002', className: 'DDT4A' },
-        { id: 'STU-03', name: 'Nurul Iman', regNo: '20DDT24F1003', className: 'DDT4A' },
-        { id: 'STU-04', name: 'Haziq Iskandar', regNo: '20DDT24F1004', className: 'DDT4B' },
-        { id: 'STU-05', name: 'Farah Nadia', regNo: '20DDT24F1005', className: 'DDT4B' }
-      ],
+      assignments: [],
+      selectedAssignmentId: '',
+      students: [],
       // statusMatrix[assignmentId][studentId] = boolean
-      statusMatrix: {
-        'ASG-01': {
-          'STU-01': true,
-          'STU-02': true,
-          'STU-03': false,
-          'STU-04': true,
-          'STU-05': false
-        },
-        'ASG-02': {
-          'STU-01': true,
-          'STU-02': false,
-          'STU-03': false,
-          'STU-04': false,
-          'STU-05': false
-        }
-      },
+      statusMatrix: {},
       // submissionLogs menyimpan sejarah penghantaran & kemaskini status
-      submissionLogs: [
-        {
-          id: 'LOG-101',
-          assignmentId: 'ASG-01',
-          assignmentTitle: 'Latihan 1: Gerakan Linear & Sesaran',
-          dueDate: '2026-12-10',
-          studentId: 'STU-01',
-          studentName: 'Aisyah Humaira',
-          regNo: '20DDT24F1001',
-          className: 'DDT4A',
-          submissionDate: '2026-12-05',
-          fileName: 'Aisyah_Gerakan_Linear.pdf',
-          source: 'Portal Pelajar',
-          updatedAt: '2026-12-05 14:20'
-        },
-        {
-          id: 'LOG-102',
-          assignmentId: 'ASG-01',
-          assignmentTitle: 'Latihan 1: Gerakan Linear & Sesaran',
-          dueDate: '2026-12-10',
-          studentId: 'STU-02',
-          studentName: 'Danial Hakim',
-          regNo: '20DDT24F1002',
-          className: 'DDT4A',
-          submissionDate: '2026-12-12',
-          fileName: 'Danial_Latihan1.pdf',
-          source: 'Portal Pelajar',
-          updatedAt: '2026-12-12 09:15'
-        },
-        {
-          id: 'LOG-103',
-          assignmentId: 'ASG-01',
-          assignmentTitle: 'Latihan 1: Gerakan Linear & Sesaran',
-          dueDate: '2026-12-10',
-          studentId: 'STU-04',
-          studentName: 'Haziq Iskandar',
-          regNo: '20DDT24F1004',
-          className: 'DDT4B',
-          submissionDate: '2026-12-06',
-          fileName: 'Haziq_Amali1.docx',
-          source: 'Kemaskini Pensyarah',
-          updatedAt: '2026-12-06 11:05'
-        }
-      ],
+      submissionLogs: [],
       gsheetWebhookUrl: ''
     };
 
@@ -1345,9 +1268,9 @@
       const banner = document.getElementById('studentSelectedAssignmentBanner');
       if (!select || !banner) return;
 
-      const asg = state.assignments.find((a) => a.id === select.value) || state.assignments[0];
+      const asg = state.assignments.find((a) => a.id === select.value) || null;
       if (!asg) {
-        banner.innerHTML = '<span>Tiada tugasan aktif buat masa ini.</span>';
+        banner.innerHTML = '<span>Belum ada tugasan aktif. Pensyarah boleh menetapkan tugasan di panel pensyarah.</span>';
         return;
       }
 
@@ -1382,12 +1305,15 @@
         const file = fileInput?.files?.[0];
 
         if (!assignmentId || !name || !regNo || !className || !submissionDate || !file) {
-          showToast('Maklumat Tidak Lengkap', 'Sila lengkapkan semua medan dan pilih fail dokumen.', 'error');
+          showToast('Maklumat Tidak Lengkap', 'Sila lengkapkan semua medan, pastikan tugasan dipilih dan muat naik fail.', 'error');
           return;
         }
 
-        const assignment = state.assignments.find((a) => a.id === assignmentId) || state.assignments[0];
-        if (!assignment) return;
+        const assignment = state.assignments.find((a) => a.id === assignmentId) || null;
+        if (!assignment) {
+          showToast('Tiada Tugasan', 'Tiada tugasan aktif untuk dihantar buat masa ini.', 'warning');
+          return;
+        }
 
         // Cari atau cipta rekod pelajar dalam senarai pantauan
         let student = state.students.find(
@@ -1634,7 +1560,7 @@
      * Mengubah status penghantaran seorang pelajar (Sudah Hantar / Belum Hantar) secara interaktif.
      */
     function toggleStudentStatus(studentId) {
-      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || state.assignments[0];
+      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
       if (!asg) return;
 
       const student = state.students.find((s) => s.id === studentId);
@@ -1675,8 +1601,11 @@
      * Menandakan semua pelajar dalam tugasan semasa sebagai Sudah Hantar atau Belum Hantar.
      */
     function markAllCurrentAssignment(markDone) {
-      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || state.assignments[0];
-      if (!asg) return;
+      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
+      if (!asg) {
+        showToast('Tiada Tugasan', 'Sila tetapkan tugasan terlebih dahulu.', 'warning');
+        return;
+      }
 
       if (!state.statusMatrix[asg.id]) state.statusMatrix[asg.id] = {};
       const todayStr = getTodayIsoDate();
@@ -1794,9 +1723,12 @@
       const metaEl = document.getElementById('activeAssignmentMetaLabel');
       if (!listEl) return;
 
-      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || state.assignments[0];
+      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
       if (!asg) {
-        listEl.innerHTML = `<p class="text-xs font-semibold text-slate-600">Tiada tugasan dipilih.</p>`;
+        if (metaEl) {
+          metaEl.innerHTML = `Belum ada tugasan ditetapkan. Sila tambah tugasan di bahagian atas.`;
+        }
+        listEl.innerHTML = `<p class="text-xs font-semibold text-slate-600 col-span-full py-4">Belum ada tugasan atau pelajar dimasukkan. Sila tetapkan tugasan dan tambah pelajar untuk mula mengemaskini status.</p>`;
         return;
       }
 
@@ -1885,7 +1817,7 @@
      * Mengemas kini nilai KPI di dashboard pensyarah.
      */
     function updateKPIs() {
-      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || state.assignments[0];
+      const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
       const matrix = asg ? (state.statusMatrix[asg.id] || {}) : {};
       const totalStu = state.students.length;
       const submittedCount = state.students.filter((s) => Boolean(matrix[s.id])).length;
