@@ -318,7 +318,7 @@
             <!-- Upload Dokumen -->
             <div>
               <label for="subFileInput" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
-                6. Muat Naik Dokumen (PDF, DOC, DOCX, Gambar, ZIP) <span class="text-rose-600">*</span>
+                6. Muat Naik Dokumen (PDF, DOC, DOCX, Gambar, ZIP — Maks. 8MB) <span class="text-rose-600">*</span>
               </label>
               <div class="bg-white border-2 border-dashed border-[#1e1035] rounded-xl p-3.5 hover:bg-purple-50/50 transition">
                 <input
@@ -587,7 +587,7 @@
               </div>
             </div>
             <p class="text-xs font-semibold text-slate-600">
-              Sambungan Google Sheets telah ditetapkan terus dalam kod (<span class="font-bold text-emerald-800">Aktif Automatik</span>). Tidak perlu memasukkan pautan GSheet lagi.
+              Sambungan Google Sheets telah ditetapkan terus dalam kod (<span class="font-bold text-emerald-800">POST / no-cors Aktif</span>). Tidak perlu memasukkan pautan GSheet lagi.
             </p>
           </div>
         </div>
@@ -1017,6 +1017,7 @@
     const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyald84WoS76-NbDgxruTNAsM98PIwUQtF6LiQosFiQ9VF3KjCyVKSF27U8IpiUkaLdmg/exec';
     const STORAGE_KEY = 'dashboard_tugasan_latihan_pelajar_v1';
     const LECTURER_PASSCODE = 'saiful';
+    const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // Had 8MB bagi kestabilan penghantaran Base64 ke Apps Script
 
     let isLecturerAuthenticated = false;
     let studentChartInstance = null;
@@ -1069,6 +1070,7 @@
           isLate: false,
           statusLabel: 'Tepat Masa',
           fileName: 'Latihan1_Aisyah.pdf',
+          driveFileUrl: '',
           source: 'Portal Pelajar',
           updatedAt: formatNowTimestamp()
         }
@@ -1112,7 +1114,15 @@
 
     function saveStateToStorage() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        // Elak simpan fileBase64 yang besar ke localStorage supaya kuota pelayar tidak penuh
+        const compactState = {
+          ...state,
+          submissionLogs: (state.submissionLogs || []).map((log) => {
+            const { fileBase64, ...rest } = log;
+            return rest;
+          })
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compactState));
       } catch (err) {
         console.error('Gagal menyimpan data ke localStorage:', err);
       }
@@ -1465,9 +1475,26 @@
       }
     }
 
-    /**
-     * Membuka modal edit bagi rekod penghantaran pelajar tertentu.
-     */
+    function handleFileSelection(event) {
+      const file = event.target?.files?.[0];
+      const label = document.getElementById('selectedFileLabel');
+      if (!label) return;
+
+      if (file) {
+        const sizeKB = (file.size / 1024).toFixed(1);
+        if (file.size > MAX_UPLOAD_BYTES) {
+          label.textContent = `Fail melebihi had 8MB: ${file.name} (${sizeKB} KB). Sila pilih fail lebih kecil.`;
+          label.className = 'mt-2 text-xs font-extrabold text-rose-700';
+        } else {
+          label.textContent = `Fail dipilih: ${file.name} (${sizeKB} KB)`;
+          label.className = 'mt-2 text-xs font-extrabold text-emerald-800';
+        }
+      } else {
+        label.textContent = 'Belum ada fail dipilih.';
+        label.className = 'mt-2 text-xs font-semibold text-slate-600';
+      }
+    }
+
     function openEditSubmissionModal(logId) {
       if (!isLecturerAuthenticated || !logId) return;
       const targetLog = state.submissionLogs.find((item) => item.id === logId);
@@ -1493,9 +1520,6 @@
       }
     }
 
-    /**
-     * Menutup modal edit rekod penghantaran pelajar.
-     */
     function closeEditSubmissionModal() {
       const modal = document.getElementById('editSubmissionModal');
       if (!modal) return;
@@ -1503,9 +1527,6 @@
       modal.classList.remove('flex');
     }
 
-    /**
-     * Menyimpan perubahan data penghantaran pelajar & menyelaraskan status serta GSheet.
-     */
     function handleSaveEditedSubmission(event) {
       event.preventDefault();
       try {
@@ -1540,7 +1561,6 @@
         const lateFlag = isSubmissionLate(submissionDate, effectiveDueDate);
         const updatedAt = formatNowTimestamp();
 
-        // Kemaskini maklumat pelajar dalam senarai induk jika sepadan
         const matchingStudent = state.students.find(
           (s) => s.id === existingLog.studentId || s.regNo.toUpperCase() === regNo
         );
@@ -1568,7 +1588,6 @@
         state.submissionLogs[logIndex] = updatedLog;
         saveStateToStorage();
 
-        // Hantar rekod kemaskini ke Google Sheet tanpa memulangkan data
         pushToGoogleSheets(
           {
             ...updatedLog,
@@ -1683,6 +1702,11 @@
 
         if (!assignmentId || !name || !regNo || !className || !submissionDate || !file) {
           showToast('Maklumat Tidak Lengkap', 'Sila lengkapkan semua medan, pastikan tugasan dipilih dan muat naik fail.', 'error');
+          return;
+        }
+
+        if (file.size > MAX_UPLOAD_BYTES) {
+          showToast('Fail Terlalu Besar', 'Saiz fail melebihi had 8MB. Sila muat naik fail yang lebih kecil.', 'error');
           return;
         }
 
@@ -2638,10 +2662,13 @@
       const badge = document.getElementById('gsheetStatusBadge');
       if (!badge) return;
       state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
-      badge.textContent = '📊 GSheet: Webhook Aktif';
+      badge.textContent = '📊 GSheet: POST no-cors Aktif';
       badge.className = 'poster-pill bg-emerald-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
     }
 
+    /**
+     * Menghantar data ke Google Apps Script menggunakan fetch POST dengan mode no-cors.
+     */
     function pushToGoogleSheets(payload, showFeedback = false, customMessage = '') {
       const targetUrl = (state.gsheetWebhookUrl || DEFAULT_GSHEET_WEBHOOK_URL || '').trim();
       if (!targetUrl) {
@@ -2651,13 +2678,10 @@
         return;
       }
 
-      const params = new URLSearchParams();
-      params.append('payload', JSON.stringify(payload));
-
       fetch(targetUrl, {
         method: 'POST',
         mode: 'no-cors',
-        body: params
+        body: JSON.stringify(payload)
       })
         .then(() => {
           if (showFeedback) {
@@ -2691,6 +2715,7 @@
         isLate: false,
         statusLabel: 'Ujian Sambungan',
         fileName: 'ujian_gsheet.txt',
+        driveFileUrl: '',
         source: 'Uji GSheet',
         updatedAt: formatNowTimestamp()
       };
