@@ -914,6 +914,12 @@
     let isResetArmed = false;
 
     /**
+     * Pemasa pengesahan klik dua kali untuk memadam satu latihan/tugasan tertentu.
+     */
+    let armedDeleteAssignmentId = '';
+    let deleteAssignmentTimer = null;
+
+    /**
      * Struktur data utama aplikasi.
      */
     let state = {
@@ -1678,6 +1684,80 @@
     }
 
     /**
+     * Menetapkan semula pengesahan padam latihan tertentu.
+     */
+    function disarmDeleteAssignment() {
+      armedDeleteAssignmentId = '';
+      if (deleteAssignmentTimer) {
+        clearTimeout(deleteAssignmentTimer);
+        deleteAssignmentTimer = null;
+      }
+    }
+
+    /**
+     * Mengendalikan klik butang Padam pada senarai latihan/tugasan (klik 2 kali dalam 4 saat untuk padam).
+     */
+    function handleDeleteAssignmentClick(event, assignmentId) {
+      if (event) {
+        event.stopPropagation();
+      }
+      if (!isLecturerAuthenticated || !assignmentId) return;
+
+      const targetAsg = state.assignments.find((a) => a.id === assignmentId);
+      if (!targetAsg) return;
+
+      if (armedDeleteAssignmentId !== assignmentId) {
+        disarmDeleteAssignment();
+        armedDeleteAssignmentId = assignmentId;
+        renderLecturerAssignmentsList();
+        showToast(
+          'Sahkan Padam Latihan',
+          `Klik sekali lagi "Pasti Padam" dalam 4 saat untuk memadam "${targetAsg.title}".`,
+          'warning'
+        );
+        deleteAssignmentTimer = setTimeout(() => {
+          disarmDeleteAssignment();
+          renderLecturerAssignmentsList();
+        }, 4000);
+        return;
+      }
+
+      disarmDeleteAssignment();
+      deleteAssignmentById(assignmentId);
+    }
+
+    /**
+     * Memadam tugasan/latihan serta matriks status dan log berkaitan.
+     */
+    function deleteAssignmentById(assignmentId) {
+      try {
+        const target = state.assignments.find((a) => a.id === assignmentId);
+        if (!target) return;
+
+        state.assignments = state.assignments.filter((a) => a.id !== assignmentId);
+        if (state.statusMatrix && Object.prototype.hasOwnProperty.call(state.statusMatrix, assignmentId)) {
+          delete state.statusMatrix[assignmentId];
+        }
+        state.submissionLogs = state.submissionLogs.filter((log) => log.assignmentId !== assignmentId);
+
+        if (state.selectedAssignmentId === assignmentId) {
+          state.selectedAssignmentId = state.assignments.length > 0 ? state.assignments[0].id : '';
+        }
+
+        saveStateToStorage();
+        renderAll();
+        showToast(
+          'Latihan Dipadam',
+          `"${target.title}" telah berjaya dipadam daripada senarai latihan.`,
+          'success'
+        );
+      } catch (err) {
+        console.error('Ralat memadam latihan:', err);
+        showToast('Ralat', 'Gagal memadam latihan.', 'error');
+      }
+    }
+
+    /**
      * Memastikan semua tugasan sedia ada mempunyai rujukan kepada semua pelajar dalam senarai utama.
      */
     function syncAllAssignmentsWithMasterStudents() {
@@ -1927,6 +2007,7 @@
         const doneCount = state.students.filter((s) => Boolean(state.statusMatrix[asg.id]?.[s.id])).length;
         const totalCount = state.students.length;
         const allCompleted = isAssignmentCompletedByAll(asg.id);
+        const isArmed = armedDeleteAssignmentId === asg.id;
 
         return `
           <div
@@ -1951,15 +2032,29 @@
                 <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${escapeHtml(asg.description || '')}</p>
               </div>
 
-              <div class="text-left sm:text-right shrink-0">
-                <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
-                  allCompleted
-                    ? 'bg-emerald-500 text-white border-emerald-900'
-                    : 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                }">
-                  ${allCompleted ? `Selesai (${doneCount}/${totalCount})` : `${doneCount}/${totalCount} Hantar`}
-                </span>
-                <p class="text-[11px] font-extrabold text-rose-700 mt-0.5">Tarikh Akhir: ${escapeHtml(asg.dueDate)}</p>
+              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                <div class="text-left sm:text-right">
+                  <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
+                    allCompleted
+                      ? 'bg-emerald-500 text-white border-emerald-900'
+                      : 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                  }">
+                    ${allCompleted ? `Selesai (${doneCount}/${totalCount})` : `${doneCount}/${totalCount} Hantar`}
+                  </span>
+                  <p class="text-[11px] font-extrabold text-rose-700 mt-0.5">Tarikh Akhir: ${escapeHtml(asg.dueDate)}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="handleDeleteAssignmentClick(event, '${escapeHtml(asg.id)}')"
+                  class="poster-btn text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer ${
+                    isArmed
+                      ? 'bg-amber-400 text-[#1e1035]'
+                      : 'bg-rose-500 hover:bg-rose-400 text-white'
+                  }"
+                >
+                  ${isArmed ? '⚠️ Pasti Padam' : '🗑️ Padam'}
+                </button>
               </div>
             </div>
           </div>
