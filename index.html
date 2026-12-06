@@ -137,8 +137,8 @@
   <!-- Kontena Utama Aplikasi -->
   <div class="max-w-7xl mx-auto space-y-5 sm:space-y-6">
 
-    <!-- HEADER POSTER UTAMA -->
-    <header class="poster-card p-4 sm:p-6 relative overflow-hidden">
+    <!-- HEADER POSTER UTAMA (Disembunyikan pada paparan borang pelajar; dipaparkan dalam Mod Pensyarah) -->
+    <header id="mainPosterHeader" class="hidden poster-card p-4 sm:p-6 relative overflow-hidden">
       <!-- Dekorasi ikon SVG bertema sains & tugasan -->
       <div class="hidden lg:flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-300 border-[3px] border-[#1e1035] shadow-[0_4px_0_#1e1035] absolute top-5 right-6 rotate-3" aria-hidden="true">
         <svg class="w-9 h-9 text-[#1e1035]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -790,9 +790,6 @@
       </button>
 
       <div class="pr-10">
-        <span class="inline-block bg-lime-400 border-2 border-[#1e1035] text-[#1e1035] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full mb-1">
-          PRATONTON BORANG PELAJAR
-        </span>
         <h2 id="studentModalTitle" class="font-poster text-xl sm:text-2xl font-bold text-purple-950">
           Borang Penghantaran Pelajar
         </h2>
@@ -1033,6 +1030,7 @@
     }
 
     function applyRoleVisibility() {
+      const mainHeader = document.getElementById('mainPosterHeader');
       const studentSection = document.getElementById('studentViewSection');
       const lecturerSection = document.getElementById('lecturerViewSection');
       const roleBadge = document.getElementById('roleBadge');
@@ -1042,6 +1040,7 @@
       const btnLogout = document.getElementById('btnLogoutLecturer');
 
       if (isLecturerAuthenticated) {
+        mainHeader?.classList.remove('hidden');
         studentSection?.classList.add('hidden');
         lecturerSection?.classList.remove('hidden');
         if (roleBadge) {
@@ -1056,6 +1055,7 @@
         btnLecturer?.classList.add('hidden');
         btnLogout?.classList.remove('hidden');
       } else {
+        mainHeader?.classList.add('hidden');
         studentSection?.classList.remove('hidden');
         lecturerSection?.classList.add('hidden');
         if (roleBadge) {
@@ -1077,10 +1077,13 @@
        ===================================================================== */
     function openStudentModalFromLecturer() {
       const modal = document.getElementById('studentPortalModal');
+      const mainHeader = document.getElementById('mainPosterHeader');
       const formHost = document.getElementById('studentModalFormHost');
       const formEl = document.getElementById('studentSubmissionForm');
       if (!modal || !formHost || !formEl) return;
 
+      // Sembunyikan header utama ketika borang pelajar dibuka dalam modal
+      mainHeader?.classList.add('hidden');
       formHost.appendChild(formEl);
       populateStudentAssignmentSelect();
       renderStudentSelectedAssignmentInfo();
@@ -1091,10 +1094,14 @@
 
     function closeStudentPortalModal() {
       const modal = document.getElementById('studentPortalModal');
+      const mainHeader = document.getElementById('mainPosterHeader');
       const formEl = document.getElementById('studentSubmissionForm');
       const defaultCard = document.getElementById('studentFormDefaultCard');
       if (formEl && defaultCard && formEl.parentElement !== defaultCard) {
         defaultCard.appendChild(formEl);
+      }
+      if (isLecturerAuthenticated) {
+        mainHeader?.classList.remove('hidden');
       }
       if (modal) {
         modal.classList.add('hidden');
