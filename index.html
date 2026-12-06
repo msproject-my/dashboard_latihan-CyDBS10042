@@ -223,7 +223,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
 
         <!-- Borang Penghantaran Pelajar (Nama, No Pendaftaran, Kelas, Tarikh, Upload) -->
-        <div class="lg:col-span-7 poster-card p-4 sm:p-6 space-y-4">
+        <div id="studentFormCard" class="lg:col-span-7 poster-card p-4 sm:p-6 space-y-4">
           <div class="flex items-center justify-between gap-2 border-b-2 border-purple-900/15 pb-3">
             <div>
               <span class="inline-block bg-lime-400 border-2 border-[#1e1035] text-[#1e1035] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full mb-1">
@@ -300,7 +300,7 @@
                 />
               </div>
 
-              <!-- Tarikh (menggantikan Tajuk Dokumen) -->
+              <!-- Tarikh Penghantaran -->
               <div>
                 <label for="subDate" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
                   5. Tarikh Penghantaran <span class="text-rose-600">*</span>
@@ -883,14 +883,555 @@
   <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
 
   <script>
-    /**
-     * URL lalai Google Apps Script Web App (ditetapkan terus dalam kod).
-     */
     const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyald84WoS76-NbDgxruTNAsM98PIwUQtF6LiQosFiQ9VF3KjCyVKSF27U8IpiUkaLdmg/exec';
+    const STORAGE_KEY = 'dashboard_tugasan_latihan_pelajar_v1';
+    const LECTURER_PASSCODE = 'saiful';
 
-    /**
-     * Rujukan instance Chart.js.
-     */
+    let isLecturerAuthenticated = false;
+    let studentChartInstance = null;
+    let isResetArmed = false;
+    let resetConfirmTimer = null;
+    let armedDeleteAssignmentId = '';
+    let deleteAssignmentTimer = null;
+    let armedDeleteStudentId = '';
+    let deleteStudentTimer = null;
+
+    function createInitialState() {
+      const todayIso = getTodayIsoDate();
+      const plus7Date = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const dueIso = `${plus7Date.getFullYear()}-${String(plus7Date.getMonth() + 1).padStart(2, '0')}-${String(plus7Date.getDate()).padStart(2, '0')}`;
+
+      const defaultAssignments = [
+        {
+          id: 'ASG-01',
+          title: 'Latihan 1 - Pengenalan & Laporan Ringkas',
+          dueDate: dueIso,
+          description: 'Muat naik dokumen latihan lengkap sebelum tarikh akhir.'
+        }
+      ];
+
+      const defaultStudents = [
+        { id: 'STU-01', name: 'Aisyah Humaira', regNo: '20DDT24F1001', className: 'DDT4A' },
+        { id: 'STU-02', name: 'Muhammad Hafiz', regNo: '20DDT24F1002', className: 'DDT4A' },
+        { id: 'STU-03', name: 'Nurul Iman', regNo: '20DDT24F1003', className: 'DDT4A' }
+      ];
+
+      const statusMatrix = {
+        'ASG-01': {
+          'STU-01': true,
+          'STU-02': false,
+          'STU-03': false
+        }
+      };
+
+      const submissionLogs = [
+        {
+          id: 'LOG-INIT-01',
+          assignmentId: 'ASG-01',
+          assignmentTitle: 'Latihan 1 - Pengenalan & Laporan Ringkas',
+          dueDate: dueIso,
+          studentId: 'STU-01',
+          studentName: 'Aisyah Humaira',
+          regNo: '20DDT24F1001',
+          className: 'DDT4A',
+          submissionDate: todayIso,
+          isLate: false,
+          statusLabel: 'Tepat Masa',
+          fileName: 'Latihan1_Aisyah.pdf',
+          source: 'Portal Pelajar',
+          updatedAt: formatNowTimestamp()
+        }
+      ];
+
+      return {
+        assignments: defaultAssignments,
+        selectedAssignmentId: 'ASG-01',
+        students: defaultStudents,
+        statusMatrix,
+        submissionLogs,
+        gsheetWebhookUrl: DEFAULT_GSHEET_WEBHOOK_URL.trim()
+      };
+    }
+
+    let state = createInitialState();
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.assignments) && Array.isArray(parsed.students)) {
+            state = {
+              ...state,
+              ...parsed,
+              statusMatrix: parsed.statusMatrix || {},
+              submissionLogs: Array.isArray(parsed.submissionLogs) ? parsed.submissionLogs : []
+            };
+            if (!state.selectedAssignmentId && state.assignments.length > 0) {
+              state.selectedAssignmentId = state.assignments[0].id;
+            }
+          }
+        }
+        state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
+        updateGsheetBadge();
+      } catch (err) {
+        console.error('Gagal memuatkan data simpanan:', err);
+      }
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Gagal menyimpan data ke localStorage:', err);
+      }
+    }
+
+    function setDefaultTodayDate() {
+      const dateEl = document.getElementById('subDate');
+      if (dateEl && !dateEl.value) {
+        dateEl.value = getTodayIsoDate();
+      }
+    }
+
+    function clearStudentForm() {
+      try {
+        const formEl = document.getElementById('studentSubmissionForm');
+        if (formEl) {
+          formEl.reset();
+        }
+
+        const nameEl = document.getElementById('subStudentName');
+        const idEl = document.getElementById('subStudentId');
+        const classEl = document.getElementById('subStudentClass');
+        const dateEl = document.getElementById('subDate');
+        const fileEl = document.getElementById('subFileInput');
+        const fileLabel = document.getElementById('selectedFileLabel');
+
+        if (nameEl) nameEl.value = '';
+        if (idEl) idEl.value = '';
+        if (classEl) classEl.value = '';
+        if (dateEl) dateEl.value = getTodayIsoDate();
+        if (fileEl) fileEl.value = '';
+
+        if (fileLabel) {
+          fileLabel.textContent = 'Belum ada fail dipilih.';
+          fileLabel.className = 'mt-2 text-xs font-semibold text-slate-600';
+        }
+
+        renderStudentSelectedAssignmentInfo();
+        showToast('Borang Dikosongkan', 'Semua maklumat dalam borang telah dikosongkan.', 'info');
+      } catch (err) {
+        console.error('Ralat mengosongkan borang:', err);
+      }
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById('shareSubmissionLink');
+      if (!input) return;
+
+      const textToCopy = input.value || '';
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, textToCopy.length);
+
+      let copied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(textToCopy).catch(() => {});
+        }
+      } catch (_) {}
+
+      try {
+        copied = Boolean(document.execCommand('copy'));
+      } catch (_) {
+        copied = false;
+      }
+
+      if (copied) {
+        showToast('Pautan Disalin', 'Pautan borang pelajar telah disalin ke papan klip.', 'success');
+      } else {
+        showToast(
+          'Pautan Dipilih',
+          'Penyalinan automatik disekat oleh pratonton. Tekan Ctrl+C / Cmd+C pada pautan yang telah dipilih.',
+          'warning'
+        );
+      }
+    }
+
+    function downloadQRCode() {
+      try {
+        const qrContainer = document.getElementById('qrCodeContainer');
+        if (!qrContainer) {
+          showToast('QR Tidak Dijumpai', 'Kod QR belum dijana.', 'warning');
+          return;
+        }
+
+        const canvas = qrContainer.querySelector('canvas');
+        const img = qrContainer.querySelector('img');
+        let dataUrl = '';
+
+        if (canvas && typeof canvas.toDataURL === 'function') {
+          dataUrl = canvas.toDataURL('image/png');
+        } else if (img && img.src) {
+          dataUrl = img.src;
+        }
+
+        if (!dataUrl) {
+          setupShareLinkAndQR();
+          const retryCanvas = qrContainer.querySelector('canvas');
+          const retryImg = qrContainer.querySelector('img');
+          if (retryCanvas && typeof retryCanvas.toDataURL === 'function') {
+            dataUrl = retryCanvas.toDataURL('image/png');
+          } else if (retryImg && retryImg.src) {
+            dataUrl = retryImg.src;
+          }
+        }
+
+        if (!dataUrl) {
+          showToast('Gagal Muat Turun QR', 'Tidak dapat mengekstrak imej kod QR.', 'error');
+          return;
+        }
+
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = `qr_penghantaran_pelajar_${getTodayIsoDate()}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('QR Dimuat Turun', 'Imej kod QR berjaya dimuat turun sebagai fail PNG.', 'success');
+      } catch (err) {
+        console.error('Ralat memuat turun kod QR:', err);
+        showToast('Ralat Muat Turun', 'Gagal memuat turun imej kod QR.', 'error');
+      }
+    }
+
+    function switchToStudentView() {
+      closeStudentPortalModal();
+      closeLecturerAuthModal();
+      applyRoleVisibility();
+      renderStudentView();
+    }
+
+    function handleLecturerAccessClick() {
+      if (isLecturerAuthenticated) {
+        applyRoleVisibility();
+        renderAll();
+        return;
+      }
+      openLecturerAuthModal();
+    }
+
+    function openLecturerAuthModal() {
+      const modal = document.getElementById('lecturerAuthModal');
+      const input = document.getElementById('lecturerPasswordInput');
+      const errMsg = document.getElementById('authErrorMsg');
+      if (!modal) return;
+
+      if (errMsg) errMsg.classList.add('hidden');
+      if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 60);
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLecturerAuthModal() {
+      const modal = document.getElementById('lecturerAuthModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleLecturerAuthSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('lecturerPasswordInput');
+      const errMsg = document.getElementById('authErrorMsg');
+      const entered = (input?.value || '').trim();
+
+      if (entered === LECTURER_PASSCODE) {
+        isLecturerAuthenticated = true;
+        closeLecturerAuthModal();
+        applyRoleVisibility();
+        renderAll();
+        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin / Pensyarah.', 'success');
+      } else {
+        if (errMsg) errMsg.classList.remove('hidden');
+        if (input) {
+          input.select();
+          input.focus();
+        }
+      }
+    }
+
+    function logoutLecturer() {
+      isLecturerAuthenticated = false;
+      closeStudentPortalModal();
+      applyRoleVisibility();
+      renderStudentView();
+      showToast('Keluar Sesi', 'Kembali ke Paparan Pelajar.', 'info');
+    }
+
+    function applyRoleVisibility() {
+      const studentSection = document.getElementById('studentViewSection');
+      const lecturerSection = document.getElementById('lecturerViewSection');
+      const studentAdminOnlyBar = document.getElementById('studentAdminOnlyBar');
+      const mainPosterHeader = document.getElementById('mainPosterHeader');
+      const roleBadge = document.getElementById('roleBadge');
+      const subtitle = document.getElementById('headerSubtitle');
+      const btnStudent = document.getElementById('btnStudentView');
+      const btnLecturer = document.getElementById('btnLecturerAccess');
+      const btnLogout = document.getElementById('btnLogoutLecturer');
+
+      if (isLecturerAuthenticated) {
+        studentAdminOnlyBar?.classList.add('hidden');
+        mainPosterHeader?.classList.remove('hidden');
+        studentSection?.classList.add('hidden');
+        lecturerSection?.classList.remove('hidden');
+        if (roleBadge) {
+          roleBadge.textContent = '👩‍🏫 Mod Admin / Pensyarah';
+          roleBadge.className = 'poster-pill bg-fuchsia-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
+        }
+        if (subtitle) {
+          subtitle.textContent = 'Tetapkan tugasan & tarikh akhir, kemaskini status pelajar secara interaktif, pantau lewat penghantaran serta lihat graf & GSheet.';
+        }
+        btnStudent?.classList.remove('bg-yellow-300');
+        btnStudent?.classList.add('bg-white');
+        btnLecturer?.classList.add('hidden');
+        btnLogout?.classList.remove('hidden');
+        document.getElementById('btnResetAllData')?.classList.remove('hidden');
+      } else {
+        studentAdminOnlyBar?.classList.remove('hidden');
+        mainPosterHeader?.classList.add('hidden');
+        studentSection?.classList.remove('hidden');
+        lecturerSection?.classList.add('hidden');
+        if (roleBadge) {
+          roleBadge.textContent = '🎓 Mod Pelajar';
+          roleBadge.className = 'poster-pill bg-emerald-400 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
+        }
+        if (subtitle) {
+          subtitle.textContent = 'Portal penghantaran tugasan & latihan pelajar. Lengkapkan maklumat serta muat naik fail sebelum tarikh akhir yang ditetapkan.';
+        }
+        btnStudent?.classList.add('bg-yellow-300');
+        btnStudent?.classList.remove('bg-white');
+        btnLecturer?.classList.remove('hidden');
+        btnLogout?.classList.add('hidden');
+        document.getElementById('btnResetAllData')?.classList.add('hidden');
+        disarmResetAllButton();
+      }
+    }
+
+    function disarmResetAllButton() {
+      isResetArmed = false;
+      if (resetConfirmTimer) {
+        clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = null;
+      }
+      const btn = document.getElementById('btnResetAllData');
+      if (btn) {
+        btn.textContent = '🗑️ Reset Semua Data & Latihan';
+        btn.classList.remove('bg-amber-400', 'text-[#1e1035]');
+        btn.classList.add('bg-rose-500', 'text-white');
+      }
+    }
+
+    function handleResetAllDataClick() {
+      if (!isLecturerAuthenticated) return;
+
+      const btn = document.getElementById('btnResetAllData');
+      if (!isResetArmed) {
+        isResetArmed = true;
+        if (btn) {
+          btn.textContent = '⚠️ Klik Sekali Lagi Untuk Padam Semua';
+          btn.classList.remove('bg-rose-500', 'text-white');
+          btn.classList.add('bg-amber-400', 'text-[#1e1035]');
+        }
+        showToast(
+          'Sahkan Reset Semua',
+          'Klik sekali lagi butang Reset dalam 4 saat untuk memadam semua tugasan/latihan, nama pelajar dan rekod.',
+          'warning'
+        );
+        resetConfirmTimer = setTimeout(() => {
+          disarmResetAllButton();
+        }, 4000);
+        return;
+      }
+
+      disarmResetAllButton();
+      disarmDeleteAssignment();
+      disarmDeleteStudent();
+      clearAllSystemData();
+    }
+
+    function clearAllSystemData() {
+      try {
+        state = {
+          assignments: [],
+          selectedAssignmentId: '',
+          students: [],
+          statusMatrix: {},
+          submissionLogs: [],
+          gsheetWebhookUrl: DEFAULT_GSHEET_WEBHOOK_URL.trim()
+        };
+
+        localStorage.removeItem(STORAGE_KEY);
+        saveStateToStorage();
+
+        if (studentChartInstance) {
+          studentChartInstance.destroy();
+          studentChartInstance = null;
+        }
+
+        const bulkTextarea = document.getElementById('bulkStudentNamesTextarea');
+        if (bulkTextarea) bulkTextarea.value = '';
+
+        const newTitle = document.getElementById('newAssignmentTitle');
+        const newDue = document.getElementById('newAssignmentDueDate');
+        const newDesc = document.getElementById('newAssignmentDesc');
+        if (newTitle) newTitle.value = '';
+        if (newDue) newDue.value = '';
+        if (newDesc) newDesc.value = '';
+
+        renderAll();
+        showToast(
+          'Semua Data Dikosongkan',
+          'Semua tugasan/latihan, nama pelajar dan rekod penghantaran telah dipadam untuk mula semula.',
+          'success'
+        );
+      } catch (err) {
+        console.error('Ralat mengosongkan semua data:', err);
+        showToast('Ralat', 'Gagal mengosongkan semua data.', 'error');
+      }
+    }
+
+    function openStudentModalFromLecturer() {
+      const modal = document.getElementById('studentPortalModal');
+      const formHost = document.getElementById('studentModalFormHost');
+      const formEl = document.getElementById('studentSubmissionForm');
+      if (!modal || !formHost || !formEl) return;
+
+      formHost.appendChild(formEl);
+      populateStudentAssignmentSelect();
+      renderStudentSelectedAssignmentInfo();
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStudentPortalModal() {
+      const modal = document.getElementById('studentPortalModal');
+      const formEl = document.getElementById('studentSubmissionForm');
+      const defaultCard = document.getElementById('studentFormCard');
+      if (formEl && defaultCard && formEl.parentElement !== defaultCard) {
+        defaultCard.appendChild(formEl);
+      }
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function handleFileSelection(event) {
+      const file = event.target?.files?.[0];
+      const label = document.getElementById('selectedFileLabel');
+      if (!label) return;
+
+      if (file) {
+        const sizeKB = (file.size / 1024).toFixed(1);
+        label.textContent = `Fail dipilih: ${file.name} (${sizeKB} KB)`;
+        label.className = 'mt-2 text-xs font-extrabold text-emerald-800';
+      } else {
+        label.textContent = 'Belum ada fail dipilih.';
+        label.className = 'mt-2 text-xs font-semibold text-slate-600';
+      }
+    }
+
+    function isSubmissionLate(submissionDateStr, dueDateStr) {
+      if (!submissionDateStr || !dueDateStr) return false;
+      return submissionDateStr > dueDateStr;
+    }
+
+    function isAssignmentCompletedByAll(assignmentId) {
+      const total = state.students.length;
+      if (total === 0) return false;
+      const matrix = state.statusMatrix[assignmentId] || {};
+      const done = state.students.filter((s) => Boolean(matrix[s.id])).length;
+      return done >= total;
+    }
+
+    function populateStudentAssignmentSelect() {
+      const select = document.getElementById('subAssignmentSelect');
+      if (!select) return;
+
+      if (!state.assignments.length) {
+        select.innerHTML = `<option value="">-- Tiada tugasan ditetapkan --</option>`;
+        return;
+      }
+
+      const prevVal = select.value;
+      select.innerHTML = state.assignments.map((asg) => {
+        const completed = isAssignmentCompletedByAll(asg.id);
+        return `<option value="${escapeHtml(asg.id)}">${escapeHtml(asg.title)} (Akhir: ${escapeHtml(asg.dueDate)})${completed ? ' — Selesai' : ''}</option>`;
+      }).join('');
+
+      if (prevVal && state.assignments.some((a) => a.id === prevVal)) {
+        select.value = prevVal;
+      } else if (state.selectedAssignmentId && state.assignments.some((a) => a.id === state.selectedAssignmentId)) {
+        select.value = state.selectedAssignmentId;
+      } else {
+        select.value = state.assignments[0].id;
+      }
+    }
+
+    function renderStudentSelectedAssignmentInfo() {
+      const select = document.getElementById('subAssignmentSelect');
+      const subDateEl = document.getElementById('subDate');
+      const banner = document.getElementById('studentSelectedAssignmentBanner');
+      if (!select || !banner) return;
+
+      const asg = state.assignments.find((a) => a.id === select.value) || null;
+      if (!asg) {
+        banner.innerHTML = '<span>Belum ada tugasan aktif. Pensyarah boleh menetapkan tugasan di panel pensyarah.</span>';
+        return;
+      }
+
+      const subDate = subDateEl?.value || '';
+      const lateNow = isSubmissionLate(subDate, asg.dueDate);
+      const allDone = isAssignmentCompletedByAll(asg.id);
+
+      banner.innerHTML = `
+        <div>
+          <span class="font-extrabold">Tarikh Akhir:</span>
+          <span class="font-bold text-rose-700">${escapeHtml(asg.dueDate)}</span>
+          ${allDone ? '<span class="ml-2 bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">✓ Selesai</span>' : ''}
+        </div>
+        <div class="font-extrabold ${lateNow ? 'text-rose-700' : 'text-emerald-800'}">
+          ${lateNow ? '⚠ Melepasi Tarikh Akhir (Lewat Penghantaran)' : '✓ Dalam Tempoh Tarikh Akhir'}
+        </div>
+      `;
+    }
+
+    function readFileAsBase64Payload(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const resultStr = String(reader.result || '');
+          const commaIdx = resultStr.indexOf(',');
+          const base64Data = commaIdx >= 0 ? resultStr.slice(commaIdx + 1) : resultStr;
+          resolve({
+            base64: base64Data,
+            mimeType: file.type || 'application/octet-stream',
+            sizeKB: (file.size / 1024).toFixed(1)
+          });
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca fail yang dimuat naik.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
     async function handleStudentSubmit(event) {
       event.preventDefault();
       try {
@@ -913,7 +1454,6 @@
           return;
         }
 
-        // Baca fail yang dimuat naik sebagai Base64 supaya boleh disimpan ke Google Drive melalui Apps Script
         const encodedFile = await readFileAsBase64Payload(file);
 
         let student = state.students.find(
@@ -991,656 +1531,6 @@
       }
     }
 
-    /**
-     * Membaca fail yang dipilih sebagai kandungan Base64 untuk dihantar ke Google Apps Script.
-     */
-    function readFileAsBase64Payload(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const resultStr = String(reader.result || '');
-          const commaIdx = resultStr.indexOf(',');
-          const base64Data = commaIdx >= 0 ? resultStr.slice(commaIdx + 1) : resultStr;
-          resolve({
-            base64: base64Data,
-            mimeType: file.type || 'application/octet-stream',
-            sizeKB: (file.size / 1024).toFixed(1)
-          });
-        };
-        reader.onerror = () => reject(new Error('Gagal membaca fail yang dimuat naik.'));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    /**
-     * Memuatkan data tersimpan daripada localStorage jika ada.
-     */
-    function loadStateFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.assignments) && Array.isArray(parsed.students)) {
-            state = {
-              ...state,
-              ...parsed,
-              statusMatrix: parsed.statusMatrix || {},
-              submissionLogs: Array.isArray(parsed.submissionLogs) ? parsed.submissionLogs : []
-            };
-            if (!state.selectedAssignmentId && state.assignments.length > 0) {
-              state.selectedAssignmentId = state.assignments[0].id;
-            }
-          }
-        }
-
-        // Sentiasa guna URL GSheet yang ditetapkan terus dalam kod
-        state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
-        updateGsheetBadge();
-      } catch (err) {
-        console.error('Gagal memuatkan data simpanan:', err);
-      }
-    }
-
-    /**
-     * Menyimpan state terkini ke localStorage.
-     */
-    function saveStateToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (err) {
-        console.error('Gagal menyimpan data ke localStorage:', err);
-      }
-    }
-
-    /**
-     * Menetapkan tarikh hari ini secara lalai pada input tarikh penghantaran pelajar.
-     */
-    function setDefaultTodayDate() {
-      const dateEl = document.getElementById('subDate');
-      if (dateEl && !dateEl.value) {
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        dateEl.value = `${yyyy}-${mm}-${dd}`;
-      }
-    }
-
-    /**
-     * Mengosongkan semua maklumat dalam borang penghantaran pelajar.
-     */
-    function clearStudentForm() {
-      try {
-        const formEl = document.getElementById('studentSubmissionForm');
-        if (formEl) {
-          formEl.reset();
-        }
-
-        const nameEl = document.getElementById('subStudentName');
-        const idEl = document.getElementById('subStudentId');
-        const classEl = document.getElementById('subStudentClass');
-        const dateEl = document.getElementById('subDate');
-        const fileEl = document.getElementById('subFileInput');
-        const fileLabel = document.getElementById('selectedFileLabel');
-
-        if (nameEl) nameEl.value = '';
-        if (idEl) idEl.value = '';
-        if (classEl) classEl.value = '';
-        if (dateEl) dateEl.value = '';
-        if (fileEl) fileEl.value = '';
-
-        if (fileLabel) {
-          fileLabel.textContent = 'Belum ada fail dipilih.';
-          fileLabel.className = 'mt-2 text-xs font-semibold text-slate-600';
-        }
-
-        renderStudentSelectedAssignmentInfo();
-        showToast('Borang Dikosongkan', 'Semua maklumat dalam borang telah dikosongkan.', 'info');
-      } catch (err) {
-        console.error('Ralat mengosongkan borang:', err);
-      }
-    }
-
-    /**
-     * Menyalin pautan penghantaran pelajar ke papan klip (dengan fallback jika disekat iframe).
-     */
-    function copyShareLink() {
-      const input = document.getElementById('shareSubmissionLink');
-      if (!input) return;
-
-      const textToCopy = input.value || '';
-      input.focus();
-      input.select();
-      input.setSelectionRange(0, textToCopy.length);
-
-      let copied = false;
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(textToCopy).catch(() => {});
-        }
-      } catch (_) {}
-
-      try {
-        copied = Boolean(document.execCommand('copy'));
-      } catch (_) {
-        copied = false;
-      }
-
-      if (copied) {
-        showToast('Pautan Disalin', 'Pautan borang pelajar telah disalin ke papan klip.', 'success');
-      } else {
-        showToast(
-          'Pautan Dipilih',
-          'Penyalinan automatik disekat oleh pratonton. Tekan Ctrl+C / Cmd+C pada pautan yang telah dipilih.',
-          'warning'
-        );
-      }
-    }
-
-    /**
-     * Memuat turun imej kod QR sebagai fail PNG.
-     */
-    function downloadQRCode() {
-      try {
-        const qrContainer = document.getElementById('qrCodeContainer');
-        if (!qrContainer) {
-          showToast('QR Tidak Dijumpai', 'Kod QR belum dijana.', 'warning');
-          return;
-        }
-
-        const canvas = qrContainer.querySelector('canvas');
-        const img = qrContainer.querySelector('img');
-        let dataUrl = '';
-
-        if (canvas && typeof canvas.toDataURL === 'function') {
-          dataUrl = canvas.toDataURL('image/png');
-        } else if (img && img.src) {
-          dataUrl = img.src;
-        }
-
-        if (!dataUrl) {
-          setupShareLinkAndQR();
-          const retryCanvas = qrContainer.querySelector('canvas');
-          const retryImg = qrContainer.querySelector('img');
-          if (retryCanvas && typeof retryCanvas.toDataURL === 'function') {
-            dataUrl = retryCanvas.toDataURL('image/png');
-          } else if (retryImg && retryImg.src) {
-            dataUrl = retryImg.src;
-          }
-        }
-
-        if (!dataUrl) {
-          showToast('Gagal Muat Turun QR', 'Tidak dapat mengekstrak imej kod QR.', 'error');
-          return;
-        }
-
-        const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = `qr_penghantaran_pelajar_${getTodayIsoDate()}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        showToast('QR Dimuat Turun', 'Imej kod QR berjaya dimuat turun sebagai fail PNG.', 'success');
-      } catch (err) {
-        console.error('Ralat memuat turun kod QR:', err);
-        showToast('Ralat Muat Turun', 'Gagal memuat turun imej kod QR.', 'error');
-      }
-    }
-
-    /**
-     * Menukar ke Paparan Pelajar (lalai).
-     */
-    function switchToStudentView() {
-      closeStudentPortalModal();
-      closeLecturerAuthModal();
-      applyRoleVisibility();
-      renderStudentView();
-    }
-
-    /**
-     * Mengendalikan klik butang Akses Admin / Pensyarah.
-     */
-    function handleLecturerAccessClick() {
-      if (isLecturerAuthenticated) {
-        applyRoleVisibility();
-        renderAll();
-        return;
-      }
-      openLecturerAuthModal();
-    }
-
-    /**
-     * Membuka modal kata laluan pensyarah.
-     */
-    function openLecturerAuthModal() {
-      const modal = document.getElementById('lecturerAuthModal');
-      const input = document.getElementById('lecturerPasswordInput');
-      const errMsg = document.getElementById('authErrorMsg');
-      if (!modal) return;
-
-      if (errMsg) errMsg.classList.add('hidden');
-      if (input) {
-        input.value = '';
-        setTimeout(() => input.focus(), 60);
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    /**
-     * Menutup modal kata laluan pensyarah.
-     */
-    function closeLecturerAuthModal() {
-      const modal = document.getElementById('lecturerAuthModal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    /**
-     * Menyemak kata laluan pensyarah ("saiful").
-     */
-    function handleLecturerAuthSubmit(event) {
-      event.preventDefault();
-      const input = document.getElementById('lecturerPasswordInput');
-      const errMsg = document.getElementById('authErrorMsg');
-      const entered = (input?.value || '').trim();
-
-      if (entered === LECTURER_PASSCODE) {
-        isLecturerAuthenticated = true;
-        closeLecturerAuthModal();
-        applyRoleVisibility();
-        renderAll();
-        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin / Pensyarah.', 'success');
-      } else {
-        if (errMsg) errMsg.classList.remove('hidden');
-        if (input) {
-          input.select();
-          input.focus();
-        }
-      }
-    }
-
-    /**
-     * Keluar daripada mod pensyarah dan kembali ke Paparan Pelajar.
-     */
-    function logoutLecturer() {
-      isLecturerAuthenticated = false;
-      closeStudentPortalModal();
-      applyRoleVisibility();
-      renderStudentView();
-      showToast('Keluar Sesi', 'Kembali ke Paparan Pelajar.', 'info');
-    }
-
-    /**
-     * Mengemas kini keterlihatan bahagian Pelajar vs Pensyarah.
-     */
-    function applyRoleVisibility() {
-      const studentSection = document.getElementById('studentViewSection');
-      const lecturerSection = document.getElementById('lecturerViewSection');
-      const studentAdminOnlyBar = document.getElementById('studentAdminOnlyBar');
-      const mainPosterHeader = document.getElementById('mainPosterHeader');
-      const roleBadge = document.getElementById('roleBadge');
-      const subtitle = document.getElementById('headerSubtitle');
-      const btnStudent = document.getElementById('btnStudentView');
-      const btnLecturer = document.getElementById('btnLecturerAccess');
-      const btnLogout = document.getElementById('btnLogoutLecturer');
-
-      if (isLecturerAuthenticated) {
-        studentAdminOnlyBar?.classList.add('hidden');
-        mainPosterHeader?.classList.remove('hidden');
-        studentSection?.classList.add('hidden');
-        lecturerSection?.classList.remove('hidden');
-        if (roleBadge) {
-          roleBadge.textContent = '👩‍🏫 Mod Admin / Pensyarah';
-          roleBadge.className = 'poster-pill bg-fuchsia-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
-        }
-        if (subtitle) {
-          subtitle.textContent = 'Tetapkan tugasan & tarikh akhir, kemaskini status pelajar secara interaktif, pantau lewat penghantaran serta lihat graf & GSheet.';
-        }
-        btnStudent?.classList.remove('bg-yellow-300');
-        btnStudent?.classList.add('bg-white');
-        btnLecturer?.classList.add('hidden');
-        btnLogout?.classList.remove('hidden');
-        document.getElementById('btnResetAllData')?.classList.remove('hidden');
-      } else {
-        studentAdminOnlyBar?.classList.remove('hidden');
-        mainPosterHeader?.classList.add('hidden');
-        studentSection?.classList.remove('hidden');
-        lecturerSection?.classList.add('hidden');
-        if (roleBadge) {
-          roleBadge.textContent = '🎓 Mod Pelajar';
-          roleBadge.className = 'poster-pill bg-emerald-400 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
-        }
-        if (subtitle) {
-          subtitle.textContent = 'Portal penghantaran tugasan & latihan pelajar. Lengkapkan maklumat serta muat naik fail sebelum tarikh akhir yang ditetapkan.';
-        }
-        btnStudent?.classList.add('bg-yellow-300');
-        btnStudent?.classList.remove('bg-white');
-        btnLecturer?.classList.remove('hidden');
-        btnLogout?.classList.add('hidden');
-        document.getElementById('btnResetAllData')?.classList.add('hidden');
-        disarmResetAllButton();
-      }
-    }
-
-    /**
-     * Menetapkan semula keadaan butang reset semua data.
-     */
-    function disarmResetAllButton() {
-      isResetArmed = false;
-      if (resetConfirmTimer) {
-        clearTimeout(resetConfirmTimer);
-        resetConfirmTimer = null;
-      }
-      const btn = document.getElementById('btnResetAllData');
-      if (btn) {
-        btn.textContent = '🗑️ Reset Semua Data & Latihan';
-        btn.classList.remove('bg-amber-400', 'text-[#1e1035]');
-        btn.classList.add('bg-rose-500', 'text-white');
-      }
-    }
-
-    /**
-     * Mengendalikan klik dua kali untuk mengosongkan semua tugasan/latihan, pelajar dan rekod.
-     */
-    function handleResetAllDataClick() {
-      if (!isLecturerAuthenticated) return;
-
-      const btn = document.getElementById('btnResetAllData');
-      if (!isResetArmed) {
-        isResetArmed = true;
-        if (btn) {
-          btn.textContent = '⚠️ Klik Sekali Lagi Untuk Padam Semua';
-          btn.classList.remove('bg-rose-500', 'text-white');
-          btn.classList.add('bg-amber-400', 'text-[#1e1035]');
-        }
-        showToast(
-          'Sahkan Reset Semua',
-          'Klik sekali lagi butang Reset dalam 4 saat untuk memadam semua tugasan/latihan, nama pelajar dan rekod.',
-          'warning'
-        );
-        resetConfirmTimer = setTimeout(() => {
-          disarmResetAllButton();
-        }, 4000);
-        return;
-      }
-
-      disarmResetAllButton();
-      disarmDeleteAssignment();
-      disarmDeleteStudent();
-      clearAllSystemData();
-    }
-
-    /**
-     * Memadam semua data tugasan, latihan, pelajar, status dan log penghantaran.
-     */
-    function clearAllSystemData() {
-      try {
-        state = {
-          assignments: [],
-          selectedAssignmentId: '',
-          students: [],
-          statusMatrix: {},
-          submissionLogs: [],
-          gsheetWebhookUrl: DEFAULT_GSHEET_WEBHOOK_URL.trim()
-        };
-
-        localStorage.removeItem(STORAGE_KEY);
-        saveStateToStorage();
-
-        if (studentChartInstance) {
-          studentChartInstance.destroy();
-          studentChartInstance = null;
-        }
-
-        const bulkTextarea = document.getElementById('bulkStudentNamesTextarea');
-        if (bulkTextarea) bulkTextarea.value = '';
-
-        const newTitle = document.getElementById('newAssignmentTitle');
-        const newDue = document.getElementById('newAssignmentDueDate');
-        const newDesc = document.getElementById('newAssignmentDesc');
-        if (newTitle) newTitle.value = '';
-        if (newDue) newDue.value = '';
-        if (newDesc) newDesc.value = '';
-
-        renderAll();
-        showToast(
-          'Semua Data Dikosongkan',
-          'Semua tugasan/latihan, nama pelajar dan rekod penghantaran telah dipadam untuk mula semula.',
-          'success'
-        );
-      } catch (err) {
-        console.error('Ralat mengosongkan semua data:', err);
-        showToast('Ralat', 'Gagal mengosongkan semua data.', 'error');
-      }
-    }
-
-    /**
-     * Membuka modal borang pelajar dari paparan pensyarah.
-     */
-    function openStudentModalFromLecturer() {
-      const modal = document.getElementById('studentPortalModal');
-      const formHost = document.getElementById('studentModalFormHost');
-      const formEl = document.getElementById('studentSubmissionForm');
-      if (!modal || !formHost || !formEl) return;
-
-      formHost.appendChild(formEl);
-      populateStudentAssignmentSelect();
-      renderStudentSelectedAssignmentInfo();
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    /**
-     * Menutup modal borang pelajar dan memulangkan borang ke seksyen pelajar asal.
-     */
-    function closeStudentPortalModal() {
-      const modal = document.getElementById('studentPortalModal');
-      const formEl = document.getElementById('studentSubmissionForm');
-      const studentSection = document.getElementById('studentViewSection');
-      if (formEl && studentSection && formEl.parentElement !== studentSection.querySelector('.lg\\:col-span-7')) {
-        const defaultCard = studentSection.querySelector('.lg\\:col-span-7');
-        if (defaultCard) {
-          defaultCard.appendChild(formEl);
-        }
-      }
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    /**
-     * Memaparkan nama fail yang dipilih pada borang pelajar.
-     */
-    function handleFileSelection(event) {
-      const file = event.target?.files?.[0];
-      const label = document.getElementById('selectedFileLabel');
-      if (!label) return;
-
-      if (file) {
-        const sizeKB = (file.size / 1024).toFixed(1);
-        label.textContent = `Fail dipilih: ${file.name} (${sizeKB} KB)`;
-        label.className = 'mt-2 text-xs font-extrabold text-emerald-800';
-      } else {
-        label.textContent = 'Belum ada fail dipilih.';
-        label.className = 'mt-2 text-xs font-semibold text-slate-600';
-      }
-    }
-
-    /**
-     * Menyemak sama ada tarikh penghantaran melepasi tarikh akhir tugasan.
-     */
-    function isSubmissionLate(submissionDateStr, dueDateStr) {
-      if (!submissionDateStr || !dueDateStr) return false;
-      return submissionDateStr > dueDateStr;
-    }
-
-    /**
-     * Menyemak sama ada semua pelajar telah menghantar bagi sesuatu tugasan.
-     */
-    function isAssignmentCompletedByAll(assignmentId) {
-      const total = state.students.length;
-      if (total === 0) return false;
-      const matrix = state.statusMatrix[assignmentId] || {};
-      const done = state.students.filter((s) => Boolean(matrix[s.id])).length;
-      return done >= total;
-    }
-
-    /**
-     * Mengisi pilihan tugasan dalam dropdown borang pelajar.
-     */
-    function populateStudentAssignmentSelect() {
-      const select = document.getElementById('subAssignmentSelect');
-      if (!select) return;
-
-      const prevVal = select.value;
-      select.innerHTML = state.assignments.map((asg) => {
-        const completed = isAssignmentCompletedByAll(asg.id);
-        return `<option value="${escapeHtml(asg.id)}">${escapeHtml(asg.title)} (Akhir: ${escapeHtml(asg.dueDate)})${completed ? ' — Selesai' : ''}</option>`;
-      }).join('');
-
-      if (prevVal && state.assignments.some((a) => a.id === prevVal)) {
-        select.value = prevVal;
-      } else if (state.selectedAssignmentId) {
-        select.value = state.selectedAssignmentId;
-      }
-    }
-
-    /**
-     * Mengemas kini banner tarikh akhir & amaran lewat penghantaran pada borang pelajar.
-     */
-    function renderStudentSelectedAssignmentInfo() {
-      const select = document.getElementById('subAssignmentSelect');
-      const subDateEl = document.getElementById('subDate');
-      const banner = document.getElementById('studentSelectedAssignmentBanner');
-      if (!select || !banner) return;
-
-      const asg = state.assignments.find((a) => a.id === select.value) || null;
-      if (!asg) {
-        banner.innerHTML = '<span>Belum ada tugasan aktif. Pensyarah boleh menetapkan tugasan di panel pensyarah.</span>';
-        return;
-      }
-
-      const subDate = subDateEl?.value || '';
-      const lateNow = isSubmissionLate(subDate, asg.dueDate);
-      const allDone = isAssignmentCompletedByAll(asg.id);
-
-      banner.innerHTML = `
-        <div>
-          <span class="font-extrabold">Tarikh Akhir:</span>
-          <span class="font-bold text-rose-700">${escapeHtml(asg.dueDate)}</span>
-          ${allDone ? '<span class="ml-2 bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">✓ Selesai</span>' : ''}
-        </div>
-        <div class="font-extrabold ${lateNow ? 'text-rose-700' : 'text-emerald-800'}">
-          ${lateNow ? '⚠ Melepasi Tarikh Akhir (Lewat Penghantaran)' : '✓ Dalam Tempoh Tarikh Akhir'}
-        </div>
-      `;
-    }
-
-    /**
-     * Mengendalikan penghantaran borang oleh pelajar.
-     */
-    function handleStudentSubmit(event) {
-      event.preventDefault();
-      try {
-        const assignmentId = document.getElementById('subAssignmentSelect')?.value;
-        const name = (document.getElementById('subStudentName')?.value || '').trim();
-        const regNo = (document.getElementById('subStudentId')?.value || '').trim().toUpperCase();
-        const className = (document.getElementById('subStudentClass')?.value || '').trim().toUpperCase();
-        const submissionDate = (document.getElementById('subDate')?.value || '').trim();
-        const fileInput = document.getElementById('subFileInput');
-        const file = fileInput?.files?.[0];
-
-        if (!assignmentId || !name || !regNo || !className || !submissionDate || !file) {
-          showToast('Maklumat Tidak Lengkap', 'Sila lengkapkan semua medan, pastikan tugasan dipilih dan muat naik fail.', 'error');
-          return;
-        }
-
-        const assignment = state.assignments.find((a) => a.id === assignmentId) || null;
-        if (!assignment) {
-          showToast('Tiada Tugasan', 'Tiada tugasan aktif untuk dihantar buat masa ini.', 'warning');
-          return;
-        }
-
-        let student = state.students.find(
-          (s) => s.regNo.toUpperCase() === regNo || s.name.toLowerCase() === name.toLowerCase()
-        );
-
-        if (!student) {
-          student = {
-            id: 'STU-' + String(state.students.length + 1).padStart(2, '0') + '-' + Math.floor(Math.random() * 90 + 10),
-            name,
-            regNo,
-            className
-          };
-          state.students.push(student);
-          syncAllAssignmentsWithMasterStudents();
-        } else {
-          student.name = name;
-          student.regNo = regNo;
-          student.className = className;
-        }
-
-        if (!state.statusMatrix[assignment.id]) {
-          state.statusMatrix[assignment.id] = {};
-        }
-        state.statusMatrix[assignment.id][student.id] = true;
-
-        const lateFlag = isSubmissionLate(submissionDate, assignment.dueDate);
-        const nowStr = formatNowTimestamp();
-
-        const logRecord = {
-          id: 'LOG-' + Date.now(),
-          assignmentId: assignment.id,
-          assignmentTitle: assignment.title,
-          dueDate: assignment.dueDate,
-          studentId: student.id,
-          studentName: student.name,
-          regNo: student.regNo,
-          className: student.className,
-          submissionDate,
-          isLate: lateFlag,
-          statusLabel: lateFlag ? 'Lewat Penghantaran' : 'Tepat Masa',
-          fileName: file.name,
-          source: 'Portal Pelajar',
-          updatedAt: nowStr
-        };
-
-        state.submissionLogs.unshift(logRecord);
-        saveStateToStorage();
-        pushToGoogleSheets(logRecord);
-
-        document.getElementById('subStudentName').value = '';
-        document.getElementById('subStudentId').value = '';
-        document.getElementById('subStudentClass').value = '';
-        if (fileInput) fileInput.value = '';
-        const fileLabel = document.getElementById('selectedFileLabel');
-        if (fileLabel) {
-          fileLabel.textContent = 'Belum ada fail dipilih.';
-          fileLabel.className = 'mt-2 text-xs font-semibold text-slate-600';
-        }
-
-        renderAll();
-
-        showToast(
-          lateFlag ? 'Dihantar (Lewat Penghantaran)' : 'Penghantaran Berjaya',
-          `${name} telah menghantar "${assignment.title}" pada ${submissionDate}.`,
-          lateFlag ? 'warning' : 'success'
-        );
-      } catch (err) {
-        console.error('Ralat menghantar tugasan pelajar:', err);
-        showToast('Ralat Sistem', 'Gagal merekodkan penghantaran.', 'error');
-      }
-    }
-
-    /**
-     * Memaparkan semula bahagian Paparan Pelajar.
-     */
     function renderStudentView() {
       populateStudentAssignmentSelect();
       renderStudentSelectedAssignmentInfo();
@@ -1701,9 +1591,6 @@
       }
     }
 
-    /**
-     * Memilih tugasan apabila diklik dalam senarai tugasan pelajar.
-     */
     function pickAssignmentForStudent(assignmentId) {
       const select = document.getElementById('subAssignmentSelect');
       if (select) {
@@ -1713,9 +1600,6 @@
       }
     }
 
-    /**
-     * Menambah tugasan baharu oleh pensyarah (auto dihantar ke portal pelajar).
-     */
     function handleAddAssignment(event) {
       event.preventDefault();
       try {
@@ -1756,18 +1640,12 @@
       }
     }
 
-    /**
-     * Memilih tugasan aktif dalam dashboard pensyarah.
-     */
     function selectAssignment(assignmentId) {
       state.selectedAssignmentId = assignmentId;
       saveStateToStorage();
       renderLecturerDashboard();
     }
 
-    /**
-     * Menyelaraskan semua tugasan sedia ada dengan senarai pelajar utama.
-     */
     function syncAllAssignmentsWithMasterStudents() {
       if (!state.statusMatrix || typeof state.statusMatrix !== 'object') {
         state.statusMatrix = {};
@@ -1784,18 +1662,12 @@
       });
     }
 
-    /**
-     * Mengemas kini lencana bilangan pelajar pada bahagian senarai pelajar sekali key-in.
-     */
     function updateMasterStudentCountBadge() {
       const badge = document.getElementById('masterStudentCountBadge');
       if (!badge) return;
       badge.textContent = `${state.students.length} Pelajar`;
     }
 
-    /**
-     * Menyimpan senarai nama pelajar secara pukal (sekali key-in untuk semua tugasan).
-     */
     function saveMasterStudentList(appendMode) {
       try {
         const textarea = document.getElementById('bulkStudentNamesTextarea');
@@ -1847,7 +1719,6 @@
           const oldStudents = [...state.students];
           state.students = parsedStudents;
 
-          // Cuba kekalkan status lama jika nama atau no. pendaftaran sepadan
           Object.keys(state.statusMatrix || {}).forEach((asgId) => {
             const oldMap = state.statusMatrix[asgId] || {};
             const newMap = {};
@@ -1876,9 +1747,6 @@
       }
     }
 
-    /**
-     * Menambah pelajar baharu ke dalam senarai pemantauan.
-     */
     function handleAddStudent(event) {
       event.preventDefault();
       const nameEl = document.getElementById('newStudentName');
@@ -1910,9 +1778,6 @@
       showToast('Pelajar Ditambah', `${name} (${className}) telah ditambah ke senarai.`, 'success');
     }
 
-    /**
-     * Mengubah status penghantaran seorang pelajar (Sudah Hantar / Belum Hantar) secara interaktif.
-     */
     function toggleStudentStatus(studentId) {
       const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
       if (!asg) return;
@@ -1951,9 +1816,6 @@
       renderAll();
     }
 
-    /**
-     * Menandakan semua pelajar dalam tugasan semasa sebagai Sudah Hantar atau Belum Hantar.
-     */
     function markAllCurrentAssignment(markDone) {
       const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
       if (!asg) {
@@ -1993,9 +1855,6 @@
       showToast('Status Dikemaskini', `Semua pelajar bagi "${asg.title}" telah dikemaskini.`, 'success');
     }
 
-    /**
-     * Mengisi pilihan penapis kelas berdasarkan senarai pelajar.
-     */
     function populateClassFilter() {
       const select = document.getElementById('classFilterSelect');
       if (!select) return;
@@ -2012,9 +1871,6 @@
       }
     }
 
-    /**
-     * Memaparkan senarai tugasan di panel pensyarah dengan butang Padam & status "Selesai".
-     */
     function renderLecturerAssignmentsList() {
       const container = document.getElementById('lecturerAssignmentsList');
       if (!container) return;
@@ -2084,9 +1940,6 @@
       }).join('');
     }
 
-    /**
-     * Menetapkan semula pengesahan padam latihan tertentu.
-     */
     function disarmDeleteAssignment() {
       armedDeleteAssignmentId = '';
       if (deleteAssignmentTimer) {
@@ -2095,9 +1948,6 @@
       }
     }
 
-    /**
-     * Mengendalikan klik butang Padam pada senarai latihan (klik 2 kali dalam 4 saat untuk padam).
-     */
     function handleDeleteAssignmentClick(event, assignmentId) {
       if (event) {
         event.stopPropagation();
@@ -2127,9 +1977,6 @@
       deleteAssignmentById(assignmentId);
     }
 
-    /**
-     * Memadam tugasan/latihan serta matriks status & log berkaitan.
-     */
     function deleteAssignmentById(assignmentId) {
       try {
         const target = state.assignments.find((a) => a.id === assignmentId);
@@ -2158,9 +2005,6 @@
       }
     }
 
-    /**
-     * Menetapkan semula pengesahan padam pelajar tertentu.
-     */
     function disarmDeleteStudent() {
       armedDeleteStudentId = '';
       if (deleteStudentTimer) {
@@ -2169,9 +2013,6 @@
       }
     }
 
-    /**
-     * Membuang pelajar daripada senarai serta mengemas kini matriks & log berkaitan.
-     */
     function deleteStudentById(studentId) {
       try {
         const target = state.students.find((s) => s.id === studentId);
@@ -2194,9 +2035,6 @@
       }
     }
 
-    /**
-     * Memaparkan kad interaktif pelajar (Sudah Hantar / Belum Hantar / Lewat Penghantaran).
-     */
     function renderInteractiveStudentList() {
       const listEl = document.getElementById('interactiveStudentList');
       const metaEl = document.getElementById('activeAssignmentMetaLabel');
@@ -2307,9 +2145,6 @@
       }).join('');
     }
 
-    /**
-     * Mengendalikan klik butang Delete pada kad pelajar (klik 2 kali dalam 4 saat untuk buang).
-     */
     function handleDeleteStudentClick(studentId) {
       if (!isLecturerAuthenticated || !studentId) return;
 
@@ -2336,9 +2171,6 @@
       deleteStudentById(studentId);
     }
 
-    /**
-     * Mengemas kini nilai KPI di dashboard pensyarah.
-     */
     function updateKPIs() {
       const asg = state.assignments.find((a) => a.id === state.selectedAssignmentId) || null;
       const matrix = asg ? (state.statusMatrix[asg.id] || {}) : {};
@@ -2374,9 +2206,6 @@
       document.getElementById('kpiSheetRecords').textContent = state.submissionLogs.length;
     }
 
-    /**
-     * Menjana / mengemas kini graf status penghantaran setiap pelajar.
-     */
     function renderStudentStatusChart() {
       const canvas = document.getElementById('studentStatusChart');
       if (!canvas || typeof Chart === 'undefined') return;
@@ -2449,9 +2278,6 @@
       });
     }
 
-    /**
-     * Memaparkan senarai kemaskini penghantaran semasa termasuk label Lewat Penghantaran.
-     */
     function renderLiveSubmissionsFeed() {
       const feedEl = document.getElementById('liveSubmissionsFeed');
       const badgeEl = document.getElementById('liveLogCountBadge');
@@ -2504,9 +2330,6 @@
       }).join('');
     }
 
-    /**
-     * Memaparkan keseluruhan dashboard pensyarah.
-     */
     function renderLecturerDashboard() {
       syncAllAssignmentsWithMasterStudents();
       updateMasterStudentCountBadge();
@@ -2519,9 +2342,6 @@
       renderLiveSubmissionsFeed();
     }
 
-    /**
-     * Memaparkan semula keseluruhan paparan berdasarkan peranan semasa.
-     */
     function renderAll() {
       renderStudentView();
       if (isLecturerAuthenticated) {
@@ -2542,7 +2362,6 @@
       if (/^https?:\/\//i.test(cleanHref)) {
         studentLink = `${cleanHref}#portal-pelajar`;
       } else {
-        // Fallback apabila dibuka secara lokal (file://) atau pratonton sandbox (blob:/about:srcdoc)
         studentLink = 'https://portal-pelajar.example.com/#portal-pelajar';
       }
 
@@ -2570,23 +2389,6 @@
       }
     }
 
-    /**
-     * Menyimpan URL Google Apps Script Webhook untuk integrasi GSheet.
-     */
-    function saveGsheetWebhook() {
-      state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
-      saveStateToStorage();
-      updateGsheetBadge();
-      showToast(
-        'GSheet Aktif Automatik',
-        'URL Google Sheets sudah ditetapkan terus dalam kod.',
-        'success'
-      );
-    }
-
-    /**
-     * Mengemas kini lencana status GSheet pada header.
-     */
     function updateGsheetBadge() {
       const badge = document.getElementById('gsheetStatusBadge');
       if (!badge) return;
@@ -2595,9 +2397,6 @@
       badge.className = 'poster-pill bg-emerald-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
     }
 
-    /**
-     * Menghantar rekod ke Google Apps Script Web App jika URL ditetapkan.
-     */
     function pushToGoogleSheets(payload, showFeedback = false, customMessage = '') {
       const targetUrl = (state.gsheetWebhookUrl || DEFAULT_GSHEET_WEBHOOK_URL || '').trim();
       if (!targetUrl) {
@@ -2632,9 +2431,6 @@
         });
     }
 
-    /**
-     * Menghantar data ujian ke URL Google Sheets yang telah ditetapkan dalam kod.
-     */
     function testGsheetWebhook() {
       state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
       updateGsheetBadge();
@@ -2657,9 +2453,6 @@
       pushToGoogleSheets(testPayload, true);
     }
 
-    /**
-     * Mengeksport log penghantaran ke fail CSV untuk dimuat naik / dibuka dalam Google Sheets.
-     */
     function exportLogsToCSV() {
       const headers = [
         'ID Rekod',
@@ -2671,6 +2464,7 @@
         'Tarikh Penghantaran',
         'Status Ketepatan',
         'Fail',
+        'Link Google Drive',
         'Sumber',
         'Masa Kemaskini'
       ];
@@ -2689,6 +2483,7 @@
           log.submissionDate,
           accuracyLabel,
           log.fileName,
+          log.driveFileUrl || '-',
           log.source,
           log.updatedAt
         ].map((val) => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',');
@@ -2708,9 +2503,6 @@
       showToast('CSV Dieksport', 'Fail CSV sedia untuk diimport ke Google Sheets.', 'success');
     }
 
-    /**
-     * Memaparkan notifikasi ringkas di sudut bawah kanan.
-     */
     function showToast(title, message, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -2737,9 +2529,6 @@
       }, 3200);
     }
 
-    /**
-     * Mendapatkan tarikh hari ini dalam format YYYY-MM-DD.
-     */
     function getTodayIsoDate() {
       const now = new Date();
       const yyyy = now.getFullYear();
@@ -2748,9 +2537,6 @@
       return `${yyyy}-${mm}-${dd}`;
     }
 
-    /**
-     * Memformat cap masa semasa.
-     */
     function formatNowTimestamp() {
       const now = new Date();
       const dateStr = getTodayIsoDate();
@@ -2759,9 +2545,6 @@
       return `${dateStr} ${hh}:${min}`;
     }
 
-    /**
-     * Mengelakkan suntikan HTML (XSS) pada teks paparan.
-     */
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -2770,6 +2553,20 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStateFromStorage();
+      setDefaultTodayDate();
+      applyRoleVisibility();
+      renderAll();
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeLecturerAuthModal();
+          closeStudentPortalModal();
+        }
+      });
+    });
   </script>
 </body>
 </html>
