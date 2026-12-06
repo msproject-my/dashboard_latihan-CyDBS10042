@@ -884,16 +884,6 @@
 
   <script>
     /**
-     * Kunci kata laluan pensyarah.
-     */
-    const LECTURER_PASSCODE = 'saiful';
-
-    /**
-     * Kunci penyimpanan tempatan (localStorage) untuk mengekalkan data sepanjang sesi.
-     */
-    const STORAGE_KEY = 'poster_tugasan_pelajar_v4_kosong';
-
-    /**
      * URL lalai Google Apps Script Web App (ditetapkan terus dalam kod).
      */
     const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyald84WoS76-NbDgxruTNAsM98PIwUQtF6LiQosFiQ9VF3KjCyVKSF27U8IpiUkaLdmg/exec';
@@ -901,107 +891,124 @@
     /**
      * Rujukan instance Chart.js.
      */
-    let studentChartInstance = null;
+    async function handleStudentSubmit(event) {
+      event.preventDefault();
+      try {
+        const assignmentId = document.getElementById('subAssignmentSelect')?.value;
+        const name = (document.getElementById('subStudentName')?.value || '').trim();
+        const regNo = (document.getElementById('subStudentId')?.value || '').trim().toUpperCase();
+        const className = (document.getElementById('subStudentClass')?.value || '').trim().toUpperCase();
+        const submissionDate = (document.getElementById('subDate')?.value || '').trim();
+        const fileInput = document.getElementById('subFileInput');
+        const file = fileInput?.files?.[0];
 
-    /**
-     * Status sesi pensyarah (sentiasa bermula sebagai false supaya default pada paparan pelajar).
-     */
-    let isLecturerAuthenticated = false;
-
-    /**
-     * Pemboleh ubah pengesahan klik dua kali (elak confirm() yang disekat).
-     */
-    let isResetArmed = false;
-    let resetConfirmTimer = null;
-    let armedDeleteAssignmentId = '';
-    let deleteAssignmentTimer = null;
-    let armedDeleteStudentId = '';
-    let deleteStudentTimer = null;
-
-    /**
-     * Struktur data utama aplikasi.
-     */
-    let state = {
-      assignments: [],
-      selectedAssignmentId: '',
-      students: [],
-      statusMatrix: {},
-      submissionLogs: [],
-      gsheetWebhookUrl: ''
-    };
-
-    /**
-     * Memulakan aplikasi selepas DOM dimuatkan.
-     */
-    window.addEventListener('DOMContentLoaded', () => {
-      loadStateFromStorage();
-      setDefaultTodayDate();
-      setupShareLinkAndQR();
-
-      isLecturerAuthenticated = false;
-      applyRoleVisibility();
-      enableAntiCopyGuards();
-
-      renderAll();
-    });
-
-    window.addEventListener('hashchange', () => {
-      if (window.location.hash === '#portal-pelajar') {
-        isLecturerAuthenticated = false;
-        switchToStudentView();
-      }
-    });
-
-    /**
-     * Memasang kawalan asas bagi menghalang klik kanan, copy/cut/selectall serta pintasan sumber.
-     */
-    function enableAntiCopyGuards() {
-      const isAllowedLinkTarget = (target) => {
-        if (!target) return false;
-        if (target.id === 'shareSubmissionLink') return true;
-        return Boolean(target.closest && target.closest('#shareSubmissionLink'));
-      };
-
-      document.addEventListener('contextmenu', (e) => {
-        if (isAllowedLinkTarget(e.target)) return;
-        e.preventDefault();
-        showToast('Akses Disekat', 'Klik kanan tidak dibenarkan pada halaman ini.', 'warning');
-      });
-
-      ['copy', 'cut', 'selectstart', 'dragstart'].forEach((evtName) => {
-        document.addEventListener(evtName, (e) => {
-          if (isAllowedLinkTarget(e.target)) return;
-          const tag = e.target?.tagName?.toLowerCase() || '';
-          const isEditableInput = tag === 'input' || tag === 'textarea';
-          if (evtName === 'selectstart' && isEditableInput) return;
-          if ((evtName === 'copy' || evtName === 'cut') && isEditableInput && e.target?.id !== 'shareSubmissionLink') {
-            return;
-          }
-          e.preventDefault();
-          if (evtName === 'copy' || evtName === 'cut') {
-            showToast('Salinan Disekat', 'Menyalin kandungan atau kod tidak dibenarkan.', 'warning');
-          }
-        });
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (isAllowedLinkTarget(e.target)) return;
-        const key = (e.key || '').toLowerCase();
-        const isCtrlOrMeta = e.ctrlKey || e.metaKey;
-
-        if (
-          e.key === 'F12' ||
-          (isCtrlOrMeta && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
-          (isCtrlOrMeta && ['u', 's', 'c', 'x', 'a'].includes(key))
-        ) {
-          const tag = e.target?.tagName?.toLowerCase() || '';
-          const isTextInput = tag === 'input' || tag === 'textarea';
-          if (isCtrlOrMeta && ['c', 'x', 'a'].includes(key) && isTextInput && e.target?.id !== 'shareSubmissionLink') {
-            return;
-          }
-          e.preventDefault();
-          showToast('Tindakan Disekat', 'Pintasan salinan atau pemeriksaan kod tidak dibenarkan.', 'warning');
+        if (!assignmentId || !name || !regNo || !className || !submissionDate || !file) {
+          showToast('Maklumat Tidak Lengkap', 'Sila lengkapkan semua medan, pastikan tugasan dipilih dan muat naik fail.', 'error');
+          return;
         }
+
+        const assignment = state.assignments.find((a) => a.id === assignmentId) || null;
+        if (!assignment) {
+          showToast('Tiada Tugasan', 'Tiada tugasan aktif untuk dihantar buat masa ini.', 'warning');
+          return;
+        }
+
+        // Baca fail yang dimuat naik sebagai Base64 supaya boleh disimpan ke Google Drive melalui Apps Script
+        const encodedFile = await readFileAsBase64Payload(file);
+
+        let student = state.students.find(
+          (s) => s.regNo.toUpperCase() === regNo || s.name.toLowerCase() === name.toLowerCase()
+        );
+
+        if (!student) {
+          student = {
+            id: 'STU-' + String(state.students.length + 1).padStart(2, '0') + '-' + Math.floor(Math.random() * 90 + 10),
+            name,
+            regNo,
+            className
+          };
+          state.students.push(student);
+          syncAllAssignmentsWithMasterStudents();
+        } else {
+          student.name = name;
+          student.regNo = regNo;
+          student.className = className;
+        }
+
+        if (!state.statusMatrix[assignment.id]) {
+          state.statusMatrix[assignment.id] = {};
+        }
+        state.statusMatrix[assignment.id][student.id] = true;
+
+        const lateFlag = isSubmissionLate(submissionDate, assignment.dueDate);
+        const nowStr = formatNowTimestamp();
+
+        const logRecord = {
+          id: 'LOG-' + Date.now(),
+          assignmentId: assignment.id,
+          assignmentTitle: assignment.title,
+          dueDate: assignment.dueDate,
+          studentId: student.id,
+          studentName: student.name,
+          regNo: student.regNo,
+          className: student.className,
+          submissionDate,
+          isLate: lateFlag,
+          statusLabel: lateFlag ? 'Lewat Penghantaran' : 'Tepat Masa',
+          fileName: file.name,
+          fileMimeType: encodedFile.mimeType,
+          fileSizeKB: encodedFile.sizeKB,
+          fileBase64: encodedFile.base64,
+          driveFileUrl: '',
+          source: 'Portal Pelajar',
+          updatedAt: nowStr
+        };
+
+        state.submissionLogs.unshift(logRecord);
+        saveStateToStorage();
+        pushToGoogleSheets(logRecord, true, 'Rekod & fail sedang dihantar ke Google Sheet / Drive.');
+
+        document.getElementById('subStudentName').value = '';
+        document.getElementById('subStudentId').value = '';
+        document.getElementById('subStudentClass').value = '';
+        if (fileInput) fileInput.value = '';
+        const fileLabel = document.getElementById('selectedFileLabel');
+        if (fileLabel) {
+          fileLabel.textContent = 'Belum ada fail dipilih.';
+          fileLabel.className = 'mt-2 text-xs font-semibold text-slate-600';
+        }
+
+        renderAll();
+
+        showToast(
+          lateFlag ? 'Dihantar (Lewat Penghantaran)' : 'Penghantaran Berjaya',
+          `${name} telah menghantar "${assignment.title}" (${file.name}) pada ${submissionDate}.`,
+          lateFlag ? 'warning' : 'success'
+        );
+      } catch (err) {
+        console.error('Ralat menghantar tugasan pelajar:', err);
+        showToast('Ralat Sistem', 'Gagal memproses atau menghantar fail tugasan.', 'error');
+      }
+    }
+
+    /**
+     * Membaca fail yang dipilih sebagai kandungan Base64 untuk dihantar ke Google Apps Script.
+     */
+    function readFileAsBase64Payload(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const resultStr = String(reader.result || '');
+          const commaIdx = resultStr.indexOf(',');
+          const base64Data = commaIdx >= 0 ? resultStr.slice(commaIdx + 1) : resultStr;
+          resolve({
+            base64: base64Data,
+            mimeType: file.type || 'application/octet-stream',
+            sizeKB: (file.size / 1024).toFixed(1)
+          });
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca fail yang dimuat naik.'));
+        reader.readAsDataURL(file);
       });
     }
 
@@ -2481,7 +2488,16 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 pt-1 border-t border-slate-200">
               <span>Tarikh Hantar: <strong>${escapeHtml(log.submissionDate || '-')}</strong> (Akhir: ${escapeHtml(log.dueDate || '-')})</span>
-              <span>${escapeHtml(log.fileName || '-')} · ${escapeHtml(log.updatedAt || '')}</span>
+              <span>
+                ${escapeHtml(log.fileName || '-')}
+                ${log.fileSizeKB ? ` (${escapeHtml(log.fileSizeKB)} KB)` : ''}
+                ${
+                  log.driveFileUrl
+                    ? ` · <a href="${escapeHtml(log.driveFileUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 underline font-extrabold">Buka Fail Drive</a>`
+                    : ''
+                }
+                · ${escapeHtml(log.updatedAt || '')}
+              </span>
             </div>
           </div>
         `;
@@ -2582,7 +2598,7 @@
     /**
      * Menghantar rekod ke Google Apps Script Web App jika URL ditetapkan.
      */
-    function pushToGoogleSheets(payload, showFeedback = false) {
+    function pushToGoogleSheets(payload, showFeedback = false, customMessage = '') {
       const targetUrl = (state.gsheetWebhookUrl || DEFAULT_GSHEET_WEBHOOK_URL || '').trim();
       if (!targetUrl) {
         if (showFeedback) {
@@ -2601,7 +2617,11 @@
       })
         .then(() => {
           if (showFeedback) {
-            showToast('Permintaan Dihantar', 'Data ujian telah dihantar ke Google Sheet. Semak baris baharu dalam Google Sheet anda.', 'info');
+            showToast(
+              'Permintaan Dihantar',
+              customMessage || 'Data ujian telah dihantar ke Google Sheet. Semak baris baharu dalam Google Sheet anda.',
+              'info'
+            );
           }
         })
         .catch((err) => {
