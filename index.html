@@ -130,8 +130,20 @@
   <!-- Kontena Utama Aplikasi -->
   <div class="max-w-7xl mx-auto space-y-5 sm:space-y-6">
 
+    <!-- BAR AKSES ADMIN RINGKAS (DIPAPARKAN PADA PAPARAN BORANG PELAJAR SAHAJA) -->
+    <div id="studentAdminOnlyBar" class="flex items-center justify-end">
+      <button
+        type="button"
+        id="btnStudentAdminQuickAccess"
+        onclick="handleLecturerAccessClick()"
+        class="poster-btn bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl cursor-pointer"
+      >
+        🔐 Akses Admin / Pensyarah
+      </button>
+    </div>
+
     <!-- HEADER POSTER UTAMA -->
-    <header class="poster-card p-4 sm:p-6 relative overflow-hidden">
+    <header id="mainPosterHeader" class="hidden poster-card p-4 sm:p-6 relative overflow-hidden">
       <!-- Dekorasi ikon SVG bertema sains & tugasan -->
       <div class="hidden lg:flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-300 border-3 border-[#1e1035] shadow-[0_4px_0_#1e1035] absolute top-5 right-6 rotate-3" aria-hidden="true">
         <svg class="w-9 h-9 text-[#1e1035]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -190,6 +202,15 @@
             class="hidden poster-btn bg-slate-200 text-[#1e1035] font-extrabold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl cursor-pointer"
           >
             ↩ Keluar Pensyarah
+          </button>
+
+          <button
+            type="button"
+            id="btnResetAllData"
+            onclick="handleResetAllDataClick()"
+            class="hidden poster-btn bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl cursor-pointer"
+          >
+            🗑️ Reset Semua Data &amp; Latihan
           </button>
         </div>
       </div>
@@ -887,6 +908,12 @@
     let isLecturerAuthenticated = false;
 
     /**
+     * Pemasa pengesahan klik dua kali untuk memadam semua data tanpa confirm().
+     */
+    let resetConfirmTimer = null;
+    let isResetArmed = false;
+
+    /**
      * Struktur data utama aplikasi.
      */
     let state = {
@@ -1166,6 +1193,8 @@
     function applyRoleVisibility() {
       const studentSection = document.getElementById('studentViewSection');
       const lecturerSection = document.getElementById('lecturerViewSection');
+      const studentAdminOnlyBar = document.getElementById('studentAdminOnlyBar');
+      const mainPosterHeader = document.getElementById('mainPosterHeader');
       const roleBadge = document.getElementById('roleBadge');
       const subtitle = document.getElementById('headerSubtitle');
       const btnStudent = document.getElementById('btnStudentView');
@@ -1173,6 +1202,8 @@
       const btnLogout = document.getElementById('btnLogoutLecturer');
 
       if (isLecturerAuthenticated) {
+        studentAdminOnlyBar?.classList.add('hidden');
+        mainPosterHeader?.classList.remove('hidden');
         studentSection?.classList.add('hidden');
         lecturerSection?.classList.remove('hidden');
         if (roleBadge) {
@@ -1186,7 +1217,10 @@
         btnStudent?.classList.add('bg-white');
         btnLecturer?.classList.add('hidden');
         btnLogout?.classList.remove('hidden');
+        document.getElementById('btnResetAllData')?.classList.remove('hidden');
       } else {
+        studentAdminOnlyBar?.classList.remove('hidden');
+        mainPosterHeader?.classList.add('hidden');
         studentSection?.classList.remove('hidden');
         lecturerSection?.classList.add('hidden');
         if (roleBadge) {
@@ -1200,6 +1234,99 @@
         btnStudent?.classList.remove('bg-white');
         btnLecturer?.classList.remove('hidden');
         btnLogout?.classList.add('hidden');
+        document.getElementById('btnResetAllData')?.classList.add('hidden');
+        disarmResetAllButton();
+      }
+    }
+
+    /**
+     * Menetapkan semula keadaan butang reset semua data.
+     */
+    function disarmResetAllButton() {
+      isResetArmed = false;
+      if (resetConfirmTimer) {
+        clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = null;
+      }
+      const btn = document.getElementById('btnResetAllData');
+      if (btn) {
+        btn.textContent = '🗑️ Reset Semua Data & Latihan';
+        btn.classList.remove('bg-amber-400', 'text-[#1e1035]');
+        btn.classList.add('bg-rose-500', 'text-white');
+      }
+    }
+
+    /**
+     * Mengendalikan klik dua kali untuk mengosongkan semua tugasan/latihan, pelajar dan rekod.
+     */
+    function handleResetAllDataClick() {
+      if (!isLecturerAuthenticated) return;
+
+      const btn = document.getElementById('btnResetAllData');
+      if (!isResetArmed) {
+        isResetArmed = true;
+        if (btn) {
+          btn.textContent = '⚠️ Klik Sekali Lagi Untuk Padam Semua';
+          btn.classList.remove('bg-rose-500', 'text-white');
+          btn.classList.add('bg-amber-400', 'text-[#1e1035]');
+        }
+        showToast(
+          'Sahkan Reset Semua',
+          'Klik sekali lagi butang Reset dalam 4 saat untuk memadam semua tugasan/latihan, nama pelajar dan rekod.',
+          'warning'
+        );
+        resetConfirmTimer = setTimeout(() => {
+          disarmResetAllButton();
+        }, 4000);
+        return;
+      }
+
+      disarmResetAllButton();
+      clearAllSystemData();
+    }
+
+    /**
+     * Memadam semua data tugasan, latihan, pelajar, status dan log penghantaran.
+     */
+    function clearAllSystemData() {
+      try {
+        const savedWebhook = state.gsheetWebhookUrl || DEFAULT_GSHEET_WEBHOOK_URL || '';
+        state = {
+          assignments: [],
+          selectedAssignmentId: '',
+          students: [],
+          statusMatrix: {},
+          submissionLogs: [],
+          gsheetWebhookUrl: savedWebhook
+        };
+
+        localStorage.removeItem(STORAGE_KEY);
+        saveStateToStorage();
+
+        if (studentChartInstance) {
+          studentChartInstance.destroy();
+          studentChartInstance = null;
+        }
+
+        const bulkTextarea = document.getElementById('bulkStudentNamesTextarea');
+        if (bulkTextarea) bulkTextarea.value = '';
+
+        const newTitle = document.getElementById('newAssignmentTitle');
+        const newDue = document.getElementById('newAssignmentDueDate');
+        const newDesc = document.getElementById('newAssignmentDesc');
+        if (newTitle) newTitle.value = '';
+        if (newDue) newDue.value = '';
+        if (newDesc) newDesc.value = '';
+
+        renderAll();
+        showToast(
+          'Semua Data Dikosongkan',
+          'Semua tugasan/latihan, nama pelajar dan rekod penghantaran telah dipadam untuk mula semula.',
+          'success'
+        );
+      } catch (err) {
+        console.error('Ralat mengosongkan semua data:', err);
+        showToast('Ralat', 'Gagal mengosongkan semua data.', 'error');
       }
     }
 
