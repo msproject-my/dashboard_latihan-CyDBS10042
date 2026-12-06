@@ -587,23 +587,8 @@
               </div>
             </div>
             <p class="text-xs font-semibold text-slate-600">
-              Masukkan URL Google Apps Script Web App (<code class="font-bold">/exec</code>) dengan akses <strong>Anyone</strong> untuk menghantar rekod secara langsung ke Google Sheet anda.
+              Sambungan Google Sheets telah ditetapkan terus dalam kod (<span class="font-bold text-emerald-800">Aktif Automatik</span>). Tidak perlu memasukkan pautan GSheet lagi.
             </p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                type="url"
-                id="gsheetWebhookInput"
-                placeholder="https://script.google.com/macros/s/.../exec"
-                class="flex-1 bg-slate-50 border-2 border-[#1e1035] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-300"
-              />
-              <button
-                type="button"
-                onclick="saveGsheetWebhook()"
-                class="poster-btn bg-purple-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl cursor-pointer shrink-0"
-              >
-                Simpan URL
-              </button>
-            </div>
           </div>
         </div>
       </div>
@@ -899,7 +884,7 @@
 
   <script>
     /**
-     * Kunci kata laluan pensyarah seperti diminta pengguna.
+     * Kunci kata laluan pensyarah.
      */
     const LECTURER_PASSCODE = 'saiful';
 
@@ -909,7 +894,7 @@
     const STORAGE_KEY = 'poster_tugasan_pelajar_v4_kosong';
 
     /**
-     * URL lalai Google Apps Script Web App.
+     * URL lalai Google Apps Script Web App (ditetapkan terus dalam kod).
      */
     const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyald84WoS76-NbDgxruTNAsM98PIwUQtF6LiQosFiQ9VF3KjCyVKSF27U8IpiUkaLdmg/exec';
 
@@ -1025,10 +1010,6 @@
      */
     function loadStateFromStorage() {
       try {
-        if (DEFAULT_GSHEET_WEBHOOK_URL && !state.gsheetWebhookUrl) {
-          state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
-        }
-
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
@@ -1039,19 +1020,14 @@
               statusMatrix: parsed.statusMatrix || {},
               submissionLogs: Array.isArray(parsed.submissionLogs) ? parsed.submissionLogs : []
             };
-            if (!state.gsheetWebhookUrl && DEFAULT_GSHEET_WEBHOOK_URL) {
-              state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
-            }
             if (!state.selectedAssignmentId && state.assignments.length > 0) {
               state.selectedAssignmentId = state.assignments[0].id;
             }
           }
         }
 
-        const webhookInput = document.getElementById('gsheetWebhookInput');
-        if (webhookInput && state.gsheetWebhookUrl) {
-          webhookInput.value = state.gsheetWebhookUrl;
-        }
+        // Sentiasa guna URL GSheet yang ditetapkan terus dalam kod
+        state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
         updateGsheetBadge();
       } catch (err) {
         console.error('Gagal memuatkan data simpanan:', err);
@@ -1396,14 +1372,13 @@
      */
     function clearAllSystemData() {
       try {
-        const savedWebhook = state.gsheetWebhookUrl || DEFAULT_GSHEET_WEBHOOK_URL || '';
         state = {
           assignments: [],
           selectedAssignmentId: '',
           students: [],
           statusMatrix: {},
           submissionLogs: [],
-          gsheetWebhookUrl: savedWebhook
+          gsheetWebhookUrl: DEFAULT_GSHEET_WEBHOOK_URL.trim()
         };
 
         localStorage.removeItem(STORAGE_KEY);
@@ -2583,15 +2558,12 @@
      * Menyimpan URL Google Apps Script Webhook untuk integrasi GSheet.
      */
     function saveGsheetWebhook() {
-      const input = document.getElementById('gsheetWebhookInput');
-      const url = (input?.value || '').trim() || DEFAULT_GSHEET_WEBHOOK_URL.trim();
-      state.gsheetWebhookUrl = url;
-      if (input) input.value = url;
+      state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
       saveStateToStorage();
       updateGsheetBadge();
       showToast(
-        'Tetapan GSheet Disimpan',
-        url ? 'Webhook Google Sheets tersimpan dan sedia digunakan.' : 'Mod simulasi tempatan aktif.',
+        'GSheet Aktif Automatik',
+        'URL Google Sheets sudah ditetapkan terus dalam kod.',
         'success'
       );
     }
@@ -2602,23 +2574,19 @@
     function updateGsheetBadge() {
       const badge = document.getElementById('gsheetStatusBadge');
       if (!badge) return;
-      if (state.gsheetWebhookUrl) {
-        badge.textContent = '📊 GSheet: Webhook Aktif';
-        badge.className = 'poster-pill bg-emerald-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
-      } else {
-        badge.textContent = '📊 GSheet: Sedia (Lokal / Webhook)';
-        badge.className = 'poster-pill bg-sky-200 text-[#1e1035] text-xs font-bold px-3 py-1 rounded-full';
-      }
+      state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
+      badge.textContent = '📊 GSheet: Webhook Aktif';
+      badge.className = 'poster-pill bg-emerald-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
     }
 
     /**
      * Menghantar rekod ke Google Apps Script Web App jika URL ditetapkan.
      */
     function pushToGoogleSheets(payload, showFeedback = false) {
-      const targetUrl = (state.gsheetWebhookUrl || '').trim();
+      const targetUrl = (state.gsheetWebhookUrl || DEFAULT_GSHEET_WEBHOOK_URL || '').trim();
       if (!targetUrl) {
         if (showFeedback) {
-          showToast('URL GSheet Tiada', 'Sila masukkan dan simpan URL Web App Google Sheets terlebih dahulu.', 'warning');
+          showToast('URL GSheet Tiada', 'Tiada URL Web App Google Sheets ditetapkan.', 'warning');
         }
         return;
       }
@@ -2633,33 +2601,23 @@
       })
         .then(() => {
           if (showFeedback) {
-            showToast('Permintaan Dihantar', 'Data ujian telah dihantar ke URL GSheet. Semak baris baharu dalam Google Sheet anda.', 'info');
+            showToast('Permintaan Dihantar', 'Data ujian telah dihantar ke Google Sheet. Semak baris baharu dalam Google Sheet anda.', 'info');
           }
         })
         .catch((err) => {
           console.error('Ralat menghantar ke GSheet Webhook:', err);
           if (showFeedback) {
-            showToast('Ralat GSheet', 'Gagal menghantar permintaan ke URL GSheet. Semak pautan dan akses Web App.', 'error');
+            showToast('Ralat GSheet', 'Gagal menghantar permintaan ke Google Sheet. Semak akses Web App.', 'error');
           }
         });
     }
 
     /**
-     * Menghantar data ujian ke URL Google Sheets yang sedang disimpan.
+     * Menghantar data ujian ke URL Google Sheets yang telah ditetapkan dalam kod.
      */
     function testGsheetWebhook() {
-      const input = document.getElementById('gsheetWebhookInput');
-      const typedUrl = (input?.value || '').trim();
-      if (typedUrl && typedUrl !== state.gsheetWebhookUrl) {
-        state.gsheetWebhookUrl = typedUrl;
-        saveStateToStorage();
-        updateGsheetBadge();
-      }
-
-      if (!state.gsheetWebhookUrl) {
-        showToast('URL GSheet Kosong', 'Masukkan URL Google Apps Script (/exec) sebelum menguji.', 'warning');
-        return;
-      }
+      state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
+      updateGsheetBadge();
 
       const testPayload = {
         id: 'TEST-' + Date.now(),
