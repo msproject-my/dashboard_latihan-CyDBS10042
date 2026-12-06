@@ -320,6 +320,14 @@
             >
               🚀 Hantar Tugasan
             </button>
+
+            <button
+              type="button"
+              onclick="clearStudentForm()"
+              class="w-full poster-btn bg-amber-100 hover:bg-amber-200 text-[#1e1035] font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer"
+            >
+              🧹 Kosongkan Borang
+            </button>
           </form>
         </div>
 
@@ -911,12 +919,20 @@
       setDefaultTodayDate();
       setupShareLinkAndQR();
 
-      // Sentiasa bermula pada Paparan Pelajar secara lalai
+      // Sentiasa bermula pada Paparan Pelajar secara lalai apabila pautan dibuka
       isLecturerAuthenticated = false;
       applyRoleVisibility();
       enableAntiCopyGuards();
 
       renderAll();
+    });
+
+    // Pastikan perubahan hash / pautan pelajar kekal pada Paparan Pelajar secara lalai
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#portal-pelajar') {
+        isLecturerAuthenticated = false;
+        switchToStudentView();
+      }
     });
 
     /**
@@ -1014,6 +1030,41 @@
         const mm = String(today.getMonth() + 1).padStart(2, '0');
         const dd = String(today.getDate()).padStart(2, '0');
         dateEl.value = `${yyyy}-${mm}-${dd}`;
+      }
+    }
+
+    /**
+     * Mengosongkan semua maklumat dalam borang penghantaran pelajar.
+     */
+    function clearStudentForm() {
+      try {
+        const formEl = document.getElementById('studentSubmissionForm');
+        if (formEl) {
+          formEl.reset();
+        }
+
+        const nameEl = document.getElementById('subStudentName');
+        const idEl = document.getElementById('subStudentId');
+        const classEl = document.getElementById('subStudentClass');
+        const dateEl = document.getElementById('subDate');
+        const fileEl = document.getElementById('subFileInput');
+        const fileLabel = document.getElementById('selectedFileLabel');
+
+        if (nameEl) nameEl.value = '';
+        if (idEl) idEl.value = '';
+        if (classEl) classEl.value = '';
+        if (dateEl) dateEl.value = '';
+        if (fileEl) fileEl.value = '';
+
+        if (fileLabel) {
+          fileLabel.textContent = 'Belum ada fail dipilih.';
+          fileLabel.className = 'mt-2 text-xs font-semibold text-slate-600';
+        }
+
+        renderStudentSelectedAssignmentInfo();
+        showToast('Borang Dikosongkan', 'Semua maklumat dalam borang telah dikosongkan.', 'info');
+      } catch (err) {
+        console.error('Ralat mengosongkan borang:', err);
       }
     }
 
