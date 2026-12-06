@@ -491,7 +491,7 @@
             const savedPass = localStorage.getItem('portal_admin_password') || 'admin123';
             if (adminPasswordInput.value === savedPass) {
                 sessionStorage.setItem('portal_admin_authenticated', 'true');
-                window.location.href = 'dashboard.html';
+                window.location.href = 'index.html';
             } else {
                 adminLoginError.classList.remove('hidden');
             }
