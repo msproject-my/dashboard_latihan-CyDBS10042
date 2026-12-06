@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="ms">
 <head>
-  <meta charset="UTF-6" />
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DASHBOARD:Kemaskini Tugasan & Latihan Pelajar</title>
-
+  <title>Dashboard Kemaskini Tugasan & Latihan Pelajar</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Fredoka & Plus Jakarta Sans untuk estetika poster pendidikan ceria & mudah dibaca -->
@@ -157,7 +156,7 @@
           </div>
 
           <h1 class="font-poster text-2xl sm:text-4xl font-bold text-black leading-tight">
-            DASHBOARD: TUGASAN & LATIHAN PELAJAR
+            DASHBOARD KEMASKINI TUGASAN & LATIHAN PELAJAR
           </h1>
           <p id="headerSubtitle" class="text-xs sm:text-sm font-semibold text-purple-950/90 max-w-3xl">
             Portal penghantaran tugasan & latihan pelajar. Lengkapkan maklumat serta muat naik fail sebelum tarikh akhir yang ditetapkan.
@@ -181,7 +180,7 @@
             onclick="handleLecturerAccessClick()"
             class="poster-btn bg-fuchsia-500 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl cursor-pointer"
           >
-            🔐 Akses Pensyarah
+            🔐 Akses Admin / Pensyarah
           </button>
 
           <button
@@ -367,7 +366,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- PAPARAN PENSYARAH (DILINDUNGI KATA LALUAN: "saiful")         -->
+    <!-- PAPARAN ADMIN / PENSYARAH (DILINDUNGI KATA LALUAN: "saiful")         -->
     <!-- ===================================================================== -->
     <section id="lecturerViewSection" class="hidden space-y-5 sm:space-y-6">
 
@@ -512,8 +511,10 @@
                   type="text"
                   id="shareSubmissionLink"
                   readonly
-                  class="w-full bg-purple-50 border-2 border-purple-900/30 rounded-lg px-2.5 py-1.5 text-xs font-bold text-purple-950"
+                  onclick="this.select()"
+                  class="w-full bg-purple-50 border-2 border-purple-900/30 rounded-lg px-2.5 py-1.5 text-xs font-bold text-purple-950 select-all"
                 />
+                <p id="shareLinkHelperNote" class="text-[11px] font-semibold text-slate-600"></p>
                 <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
                   <button
                     type="button"
@@ -717,7 +718,7 @@
           AKSES TERHAD
         </span>
         <h2 id="authModalTitle" class="font-poster text-2xl font-bold text-purple-950">
-          Log Masuk Pensyarah
+          Log Masuk Admin / Pensyarah
         </h2>
         <p class="text-xs font-semibold text-slate-600 mt-1">
           Masukkan kata laluan pensyarah untuk mengurus tugasan, kemaskini status dan melihat graf penuh.
@@ -810,6 +811,12 @@
      * Kunci penyimpanan tempatan (localStorage) untuk mengekalkan data sepanjang sesi.
      */
     const STORAGE_KEY = 'poster_tugasan_pelajar_v4_kosong';
+
+    /**
+     * URL lalai Google Apps Script Web App (pilihan: isi di sini jika mahu link GSheet
+     * automatik aktif pada mana-mana pelayar/peranti tanpa perlu save semula).
+     */
+    const DEFAULT_GSHEET_WEBHOOK_URL = '';
 
     /**
      * Rujukan instance Chart.js.
@@ -908,25 +915,35 @@
      */
     function loadStateFromStorage() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.assignments) && Array.isArray(parsed.students)) {
-          state = {
-            ...state,
-            ...parsed,
-            statusMatrix: parsed.statusMatrix || {},
-            submissionLogs: Array.isArray(parsed.submissionLogs) ? parsed.submissionLogs : []
-          };
-          if (!state.selectedAssignmentId && state.assignments.length > 0) {
-            state.selectedAssignmentId = state.assignments[0].id;
-          }
-          const webhookInput = document.getElementById('gsheetWebhookInput');
-          if (webhookInput && state.gsheetWebhookUrl) {
-            webhookInput.value = state.gsheetWebhookUrl;
-          }
-          updateGsheetBadge();
+        // Muatkan URL lalai terlebih dahulu jika ditetapkan dalam kod
+        if (DEFAULT_GSHEET_WEBHOOK_URL && !state.gsheetWebhookUrl) {
+          state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
         }
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.assignments) && Array.isArray(parsed.students)) {
+            state = {
+              ...state,
+              ...parsed,
+              statusMatrix: parsed.statusMatrix || {},
+              submissionLogs: Array.isArray(parsed.submissionLogs) ? parsed.submissionLogs : []
+            };
+            if (!state.gsheetWebhookUrl && DEFAULT_GSHEET_WEBHOOK_URL) {
+              state.gsheetWebhookUrl = DEFAULT_GSHEET_WEBHOOK_URL.trim();
+            }
+            if (!state.selectedAssignmentId && state.assignments.length > 0) {
+              state.selectedAssignmentId = state.assignments[0].id;
+            }
+          }
+        }
+
+        const webhookInput = document.getElementById('gsheetWebhookInput');
+        if (webhookInput && state.gsheetWebhookUrl) {
+          webhookInput.value = state.gsheetWebhookUrl;
+        }
+        updateGsheetBadge();
       } catch (err) {
         console.error('Gagal memuatkan data simpanan:', err);
       }
@@ -1048,7 +1065,7 @@
     }
 
     /**
-     * Mengendalikan klik butang Akses Pensyarah.
+     * Mengendalikan klik butang Akses Admin / Pensyarah.
      * Jika belum log masuk, buka modal kata laluan ("saiful").
      */
     function handleLecturerAccessClick() {
@@ -1103,7 +1120,7 @@
         closeLecturerAuthModal();
         applyRoleVisibility();
         renderAll();
-        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Pensyarah.', 'success');
+        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin / Pensyarah.', 'success');
       } else {
         if (errMsg) errMsg.classList.remove('hidden');
         if (input) {
@@ -1140,7 +1157,7 @@
         studentSection?.classList.add('hidden');
         lecturerSection?.classList.remove('hidden');
         if (roleBadge) {
-          roleBadge.textContent = '👩‍🏫 Mod Pensyarah';
+          roleBadge.textContent = '👩‍🏫 Mod Admin / Pensyarah';
           roleBadge.className = 'poster-pill bg-fuchsia-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
         }
         if (subtitle) {
@@ -1978,6 +1995,7 @@
      */
     function renderLecturerDashboard() {
       populateClassFilter();
+      setupShareLinkAndQR();
       renderLecturerAssignmentsList();
       renderInteractiveStudentList();
       updateKPIs();
@@ -1986,7 +2004,7 @@
     }
 
     /**
-     * Memaparkan semula semua komponen yang berkaitan.
+     * Memaparkan semula keseluruhan paparan berdasarkan peranan semasa.
      */
     function renderAll() {
       renderStudentView();
@@ -1995,18 +2013,60 @@
       }
     }
 
+    function setupShareLinkAndQR() {
+      const shareInput = document.getElementById('shareSubmissionLink');
+      const qrContainer = document.getElementById('qrCodeContainer');
+      const helperNote = document.getElementById('shareLinkHelperNote');
+      if (!shareInput || !qrContainer) return;
+
+      const rawHref = window.location.href || '';
+      const cleanHref = rawHref.split('#')[0];
+      let studentLink = '';
+
+      if (/^https?:\/\//i.test(cleanHref)) {
+        studentLink = `${cleanHref}#portal-pelajar`;
+      } else {
+        // Fallback apabila dibuka secara lokal (file://) atau pratonton sandbox (blob:/about:srcdoc)
+        studentLink = 'https://portal-pelajar.example.com/#portal-pelajar';
+      }
+
+      shareInput.value = studentLink;
+      if (helperNote) {
+        helperNote.textContent = /^https?:\/\//i.test(cleanHref)
+          ? 'Pautan langsung halaman ini (lalai ke Paparan Pelajar).'
+          : 'Mod pratonton/lokal: gantikan domain apabila dimuat naik ke hosting sebenar.';
+      }
+
+      qrContainer.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(qrContainer, {
+            text: studentLink,
+            width: 120,
+            height: 120,
+            colorDark: '#1e1035',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (err) {
+          console.error('Ralat menjana QR:', err);
+        }
+      }
+    }
+
     /**
      * Menyimpan URL Google Apps Script Webhook untuk integrasi GSheet.
      */
     function saveGsheetWebhook() {
       const input = document.getElementById('gsheetWebhookInput');
-      const url = (input?.value || '').trim();
+      const url = (input?.value || '').trim() || DEFAULT_GSHEET_WEBHOOK_URL.trim();
       state.gsheetWebhookUrl = url;
+      if (input) input.value = url;
       saveStateToStorage();
       updateGsheetBadge();
       showToast(
         'Tetapan GSheet Disimpan',
-        url ? 'Webhook Google Sheets sedia digunakan.' : 'Mod simulasi tempatan aktif.',
+        url ? 'Webhook Google Sheets tersimpan dan sedia digunakan.' : 'Mod simulasi tempatan aktif.',
         'success'
       );
     }
