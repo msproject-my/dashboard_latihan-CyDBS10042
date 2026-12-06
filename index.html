@@ -206,205 +206,21 @@
     <!-- PAPARAN PELAJAR (LALAI)                                               -->
     <!-- ===================================================================== -->
     <section id="studentViewSection" class="space-y-5 sm:space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-
-        <!-- Borang Penghantaran Pelajar -->
-        <div id="studentFormDefaultCard" class="lg:col-span-7 poster-card p-4 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between gap-2 border-b-2 border-purple-900/15 pb-3">
-            <div>
-              <span class="inline-block bg-lime-400 border-2 border-[#1e1035] text-[#1e1035] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full mb-1">
-                BORANG PENGHANTARAN PELAJAR
-              </span>
-              <h2 class="font-poster text-xl sm:text-2xl font-bold text-purple-950">
-                Hantar Tugasan / Latihan
-              </h2>
-            </div>
-            <span class="text-xs font-bold text-purple-900 bg-purple-100 border-2 border-purple-900/30 px-3 py-1 rounded-xl">
-              Rekod ke GSheet
-            </span>
-          </div>
-
-          <form id="studentSubmissionForm" onsubmit="handleStudentSubmit(event)" class="space-y-4">
-            <!-- 1. Pilih Tugasan / Latihan -->
-            <div>
-              <label for="subAssignmentSelect" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
-                1. Pilih Tugasan / Latihan <span class="text-rose-600">*</span>
-              </label>
-              <select
-                id="subAssignmentSelect"
-                onchange="renderStudentSelectedAssignmentInfo()"
-                required
-                class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-yellow-300"
-              ></select>
-
-              <!-- Info Tarikh Akhir & Status Tugasan Dipilih -->
-              <div id="studentSelectedAssignmentBanner" class="mt-2 bg-amber-50 border-2 border-amber-400 rounded-xl p-2.5 text-xs text-purple-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"></div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- 2. Nama Penuh -->
-              <div>
-                <label for="subStudentName" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
-                  2. Nama Penuh <span class="text-rose-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="subStudentName"
-                  required
-                  placeholder="Contoh: Aisyah Humaira"
-                  class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-yellow-300"
-                />
-              </div>
-
-              <!-- 3. No. Pendaftaran -->
-              <div>
-                <label for="subStudentId" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
-                  3. No. Pendaftaran <span class="text-rose-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="subStudentId"
-                  required
-                  placeholder="Contoh: 20DDT24F1001"
-                  class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1e1035] uppercase focus:outline-none focus:ring-2 focus:ring-yellow-300"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- 4. Kelas -->
-              <div>
-                <label for="subStudentClass" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
-                  4. Kelas <span class="text-rose-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="subStudentClass"
-                  required
-                  placeholder="Contoh: DDT4A"
-                  class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-yellow-300"
-                />
-              </div>
-
-              <!-- 5. Tarikh Penghantaran -->
-              <div>
-                <label for="subDate" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
-                  5. Tarikh Penghantaran <span class="text-rose-600">*</span>
-                </label>
-                <input
-                  type="date"
-                  id="subDate"
-                  required
-                  onchange="renderStudentSelectedAssignmentInfo()"
-                  class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1e1035] focus:outline-none focus:ring-2 focus:ring-yellow-300"
-                />
-              </div>
-            </div>
-
-            <!-- 6. Muat Naik Dokumen -->
-            <div>
-              <label for="subFileInput" class="block text-xs sm:text-sm font-extrabold text-purple-950 mb-1">
-                6. Muat Naik Dokumen (PDF, DOC, DOCX, PPT, PPTX, Gambar, ZIP, RAR) <span class="text-rose-600">*</span>
-              </label>
-              <div class="bg-white border-2 border-dashed border-[#1e1035] rounded-xl p-3.5 hover:bg-purple-50/50 transition">
-                <input
-                  type="file"
-                  id="subFileInput"
-                  required
-                  accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.zip,.rar"
-                  onchange="handleFileSelection(event)"
-                  class="block w-full text-xs sm:text-sm text-purple-950 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-2 file:border-[#1e1035] file:text-xs file:font-extrabold file:bg-yellow-300 file:text-[#1e1035] hover:file:bg-yellow-400 cursor-pointer"
-                />
-                <p id="selectedFileLabel" class="mt-2 text-xs font-semibold text-slate-600">
-                  Belum ada fail dipilih.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              class="w-full poster-btn bg-lime-400 hover:bg-lime-300 text-[#1e1035] font-extrabold text-sm sm:text-base py-3 px-5 rounded-xl cursor-pointer"
-            >
-              🚀 Hantar Tugasan
-            </button>
-
-            <button
-              type="button"
-              onclick="clearStudentForm()"
-              class="w-full poster-btn bg-amber-100 hover:bg-amber-200 text-[#1e1035] font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer"
-            >
-              🧹 Kosongkan Borang
-            </button>
-          </form>
-        </div>
-
-        <!-- Senarai Tugasan Aktif & Rekod Penghantaran Terkini -->
-        <div class="lg:col-span-5 space-y-5">
-          <!-- Kad Tugasan Perlu Dihantar -->
-          <div class="poster-card p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
-                📌 Tugasan Perlu Dihantar
-              </h2>
-              <span class="bg-yellow-300 border-2 border-[#1e1035] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-                Auto Kemaskini
-              </span>
-            </div>
-            <p class="text-xs font-semibold text-slate-700">
-              Tugasan yang ditetapkan pensyarah akan dipaparkan di sini untuk dimuat naik. Klik tugasan untuk memilihnya.
-            </p>
-            <div id="studentAssignmentsList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
-          </div>
-
-          <!-- Kad Rekod Penghantaran Terkini (Tarikh + Perkataan "Hantar") -->
-          <div class="poster-card-white p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-poster text-lg sm:text-xl font-bold text-purple-950">
-                🗓️ Rekod Penghantaran Terkini
-              </h2>
-              <span class="bg-emerald-100 text-emerald-900 border border-emerald-400 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-                Tarikh & Hantar
-              </span>
-            </div>
-            <div id="studentSimpleSubmissionList" class="divide-y divide-slate-200 max-h-80 overflow-y-auto"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- PAPARAN ADMIN / PENSYARAH (DILINDUNGI KATA LALUAN: "saiful")         -->
-    <!-- ===================================================================== -->
-    <section id="lecturerViewSection" class="hidden space-y-5 sm:space-y-6">
-
-      <!-- BARIS 4 KAD KPI RINGKAS -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="poster-card p-4">
-          <p class="text-xs font-extrabold uppercase text-purple-900/80">Jumlah Tugasan</p>
-          <p id="kpiTotalAssignments" class="font-poster text-2xl sm:text-3xl font-bold text-purple-950 mt-1">0</p>
-          <p id="kpiActiveAssignmentInfo" class="text-[11px] font-bold text-slate-700 mt-1 truncate">-</p>
-        </div>
-
-        <div class="poster-card p-4">
-          <p class="text-xs font-extrabold uppercase text-emerald-900">Sudah Hantar</p>
-          <p id="kpiSubmittedCount" class="font-poster text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">0</p>
-          <p id="kpiSubmittedRate" class="text-[11px] font-bold text-slate-700 mt-1">0% pelajar telah menghantar</p>
-        </div>
-
-        <div class="poster-card p-4">
-          <p class="text-xs font-extrabold uppercase text-rose-800">Belum Hantar</p>
-          <p id="kpiPendingCount" class="font-poster text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</p>
-          <p id="kpiLateCount" class="text-[11px] font-bold text-amber-800 mt-1">Lewat Penghantaran: 0</p>
-        </div>
-
-        <div class="poster-card p-4">
-          <p class="text-xs font-extrabold uppercase text-indigo-900">Rekod GSheet</p>
-          <p id="kpiSheetRecords" class="font-poster text-2xl sm:text-3xl font-bold text-indigo-700 mt-1">0</p>
-          <p class="text-[11px] font-bold text-slate-700 mt-1">Kemaskini langsung</p>
-        </div>
+      <!-- Bar Akses Admin / Pensyarah di penjuru kanan atas paparan pelajar tanpa header besar -->
+      <div class="flex items-center justify-between gap-3">
+        <span class="poster-pill bg-emerald-400 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full">
+          🎓 Mod Pelajar
+        </span>
+        <button
+          type="button"
+          id="btnStudentLecturerAccess"
+          onclick="handleLecturerAccessClick()"
+          class="poster-btn bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl cursor-pointer shrink-0"
+        >
+          🔐 Akses Admin / Pensyarah
+        </button>
       </div>
 
-      <!-- BAHAGIAN 1: TETAPAN TUGASAN + KOD QR & PAUTAN PENGHANTARAN + GSHEET -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
 
         <!-- Tetapan Tugasan / Latihan oleh Pensyarah -->
@@ -412,7 +228,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-purple-900/15 pb-3">
             <div>
               <span class="inline-block bg-yellow-300 border-2 border-[#1e1035] text-[#1e1035] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full mb-1">
-                KAWALAN PENSYARAH
+                BORANG PENGHANTARAN PELAJAR
               </span>
               <h2 class="font-poster text-xl sm:text-2xl font-bold text-purple-950">
                 Tetapkan Tugasan / Latihan & Tarikh Akhir
