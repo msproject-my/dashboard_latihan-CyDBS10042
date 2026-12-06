@@ -879,6 +879,137 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL EDIT REKOD PENGHANTARAN PELAJAR (PENSYARAH)                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="editSubmissionModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="editSubModalTitle"
+  >
+    <div class="poster-card w-full max-w-lg p-5 sm:p-6 relative space-y-4">
+      <button
+        type="button"
+        id="closeEditSubModalBtn"
+        onclick="closeEditSubmissionModal()"
+        aria-label="Tutup tetingkap edit rekod"
+        class="poster-btn bg-rose-400 text-[#1e1035] font-extrabold w-9 h-9 rounded-xl flex items-center justify-center absolute top-4 right-4 cursor-pointer"
+      >
+        ✕
+      </button>
+
+      <div class="pr-10">
+        <span class="inline-block bg-amber-300 border-2 border-[#1e1035] text-[#1e1035] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full mb-1">
+          KEMASKINI REKOD PELAJAR
+        </span>
+        <h2 id="editSubModalTitle" class="font-poster text-xl sm:text-2xl font-bold text-purple-950">
+          Edit Data Penghantaran Pelajar
+        </h2>
+        <p class="text-xs font-semibold text-slate-600 mt-0.5">
+          Ubah suai butiran penghantaran pelajar dan simpan perubahan.
+        </p>
+      </div>
+
+      <form id="editSubmissionForm" onsubmit="handleSaveEditedSubmission(event)" class="space-y-3">
+        <input type="hidden" id="editLogId" />
+
+        <div>
+          <label for="editLogAssignmentTitle" class="block text-xs font-extrabold text-purple-950 mb-1">
+            Tugasan / Latihan
+          </label>
+          <input
+            type="text"
+            id="editLogAssignmentTitle"
+            required
+            class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-300"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editLogStudentName" class="block text-xs font-extrabold text-purple-950 mb-1">
+              Nama Pelajar
+            </label>
+            <input
+              type="text"
+              id="editLogStudentName"
+              required
+              class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-300"
+            />
+          </div>
+
+          <div>
+            <label for="editLogRegNo" class="block text-xs font-extrabold text-purple-950 mb-1">
+              No. Pendaftaran
+            </label>
+            <input
+              type="text"
+              id="editLogRegNo"
+              required
+              class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3 py-2 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-yellow-300"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editLogClassName" class="block text-xs font-extrabold text-purple-950 mb-1">
+              Kelas
+            </label>
+            <input
+              type="text"
+              id="editLogClassName"
+              required
+              class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3 py-2 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-yellow-300"
+            />
+          </div>
+
+          <div>
+            <label for="editLogSubmissionDate" class="block text-xs font-extrabold text-purple-950 mb-1">
+              Tarikh Penghantaran
+            </label>
+            <input
+              type="date"
+              id="editLogSubmissionDate"
+              required
+              class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-300"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="editLogDriveUrl" class="block text-xs font-extrabold text-purple-950 mb-1">
+            Link Google Drive (Pilihan)
+          </label>
+          <input
+            type="url"
+            id="editLogDriveUrl"
+            placeholder="https://drive.google.com/..."
+            class="w-full bg-white border-2 border-[#1e1035] rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-300"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeEditSubmissionModal()"
+            class="poster-btn bg-slate-200 text-[#1e1035] text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="poster-btn bg-lime-400 text-[#1e1035] text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl cursor-pointer"
+          >
+            💾 Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Notifikasi Toast (pengganti alert) -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
 
@@ -1334,18 +1465,125 @@
       }
     }
 
-    function handleFileSelection(event) {
-      const file = event.target?.files?.[0];
-      const label = document.getElementById('selectedFileLabel');
-      if (!label) return;
+    /**
+     * Membuka modal edit bagi rekod penghantaran pelajar tertentu.
+     */
+    function openEditSubmissionModal(logId) {
+      if (!isLecturerAuthenticated || !logId) return;
+      const targetLog = state.submissionLogs.find((item) => item.id === logId);
+      if (!targetLog) {
+        showToast('Rekod Tidak Dijumpai', 'Rekod penghantaran yang dipilih tidak ditemui.', 'warning');
+        return;
+      }
 
-      if (file) {
-        const sizeKB = (file.size / 1024).toFixed(1);
-        label.textContent = `Fail dipilih: ${file.name} (${sizeKB} KB)`;
-        label.className = 'mt-2 text-xs font-extrabold text-emerald-800';
-      } else {
-        label.textContent = 'Belum ada fail dipilih.';
-        label.className = 'mt-2 text-xs font-semibold text-slate-600';
+      document.getElementById('editLogId').value = targetLog.id || '';
+      document.getElementById('editLogAssignmentTitle').value = targetLog.assignmentTitle || '';
+      document.getElementById('editLogStudentName').value = targetLog.studentName || '';
+      document.getElementById('editLogRegNo').value = targetLog.regNo || '';
+      document.getElementById('editLogClassName').value = targetLog.className || '';
+      document.getElementById('editLogSubmissionDate').value =
+        targetLog.submissionDate && targetLog.submissionDate !== '-' ? targetLog.submissionDate : getTodayIsoDate();
+      document.getElementById('editLogDriveUrl').value = targetLog.driveFileUrl || '';
+
+      const modal = document.getElementById('editSubmissionModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => document.getElementById('editLogStudentName')?.focus(), 50);
+      }
+    }
+
+    /**
+     * Menutup modal edit rekod penghantaran pelajar.
+     */
+    function closeEditSubmissionModal() {
+      const modal = document.getElementById('editSubmissionModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Menyimpan perubahan data penghantaran pelajar & menyelaraskan status serta GSheet.
+     */
+    function handleSaveEditedSubmission(event) {
+      event.preventDefault();
+      try {
+        if (!isLecturerAuthenticated) return;
+
+        const logId = (document.getElementById('editLogId')?.value || '').trim();
+        const assignmentTitle = (document.getElementById('editLogAssignmentTitle')?.value || '').trim();
+        const studentName = (document.getElementById('editLogStudentName')?.value || '').trim();
+        const regNo = (document.getElementById('editLogRegNo')?.value || '').trim().toUpperCase();
+        const className = (document.getElementById('editLogClassName')?.value || '').trim().toUpperCase();
+        const submissionDate = (document.getElementById('editLogSubmissionDate')?.value || '').trim();
+        const driveFileUrl = (document.getElementById('editLogDriveUrl')?.value || '').trim();
+
+        if (!logId || !assignmentTitle || !studentName || !regNo || !className || !submissionDate) {
+          showToast('Maklumat Tidak Lengkap', 'Sila lengkapkan semua medan wajib sebelum menyimpan.', 'error');
+          return;
+        }
+
+        const logIndex = state.submissionLogs.findIndex((item) => item.id === logId);
+        if (logIndex < 0) {
+          showToast('Rekod Tidak Dijumpai', 'Gagal mengemas kini rekod yang tiada.', 'error');
+          return;
+        }
+
+        const existingLog = state.submissionLogs[logIndex];
+        const matchingAssignment =
+          state.assignments.find((a) => a.id === existingLog.assignmentId) ||
+          state.assignments.find((a) => a.title.toLowerCase() === assignmentTitle.toLowerCase()) ||
+          null;
+
+        const effectiveDueDate = matchingAssignment ? matchingAssignment.dueDate : (existingLog.dueDate || '');
+        const lateFlag = isSubmissionLate(submissionDate, effectiveDueDate);
+        const updatedAt = formatNowTimestamp();
+
+        // Kemaskini maklumat pelajar dalam senarai induk jika sepadan
+        const matchingStudent = state.students.find(
+          (s) => s.id === existingLog.studentId || s.regNo.toUpperCase() === regNo
+        );
+        if (matchingStudent) {
+          matchingStudent.name = studentName;
+          matchingStudent.regNo = regNo;
+          matchingStudent.className = className;
+        }
+
+        const updatedLog = {
+          ...existingLog,
+          assignmentTitle,
+          dueDate: effectiveDueDate,
+          studentName,
+          regNo,
+          className,
+          submissionDate,
+          isLate: lateFlag,
+          statusLabel: lateFlag ? 'Lewat Penghantaran' : 'Tepat Masa',
+          driveFileUrl,
+          source: 'Diedit Pensyarah',
+          updatedAt
+        };
+
+        state.submissionLogs[logIndex] = updatedLog;
+        saveStateToStorage();
+
+        // Hantar rekod kemaskini ke Google Sheet tanpa memulangkan data
+        pushToGoogleSheets(
+          {
+            ...updatedLog,
+            fileBase64: ''
+          },
+          true,
+          'Perubahan rekod pelajar telah dihantar ke Google Sheet.'
+        );
+
+        closeEditSubmissionModal();
+        renderAll();
+        showToast('Rekod Dikemaskini', `Data penghantaran ${studentName} berjaya dikemas kini.`, 'success');
+      } catch (err) {
+        console.error('Ralat mengedit rekod penghantaran:', err);
+        showToast('Ralat Sistem', 'Gagal menyimpan perubahan rekod penghantaran.', 'error');
       }
     }
 
@@ -2310,6 +2548,13 @@
                   ? `<span class="shrink-0 bg-rose-500 text-white border border-rose-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">⚠ Lewat Penghantaran</span>`
                   : `<span class="shrink-0 bg-emerald-200 text-emerald-950 border border-emerald-500 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${escapeHtml(log.statusLabel || 'Dikemaskini')}</span>`
               }
+              <button
+                type="button"
+                onclick="openEditSubmissionModal('${escapeHtml(log.id)}')"
+                class="poster-btn bg-yellow-300 hover:bg-yellow-200 text-[#1e1035] text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer shrink-0"
+              >
+                ✏️ Edit
+              </button>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 pt-1 border-t border-slate-200">
@@ -2564,6 +2809,7 @@
         if (e.key === 'Escape') {
           closeLecturerAuthModal();
           closeStudentPortalModal();
+          closeEditSubmissionModal();
         }
       });
     });
