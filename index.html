@@ -367,7 +367,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- PAPARAN ADMIN / PENSYARAH (DILINDUNGI KATA LALUAN: "saiful")         -->
+    <!-- PAPARAN PENSYARAH (DILINDUNGI KATA LALUAN: "saiful")         -->
     <!-- ===================================================================== -->
     <section id="lecturerViewSection" class="hidden space-y-5 sm:space-y-6">
 
@@ -717,7 +717,7 @@
           AKSES TERHAD
         </span>
         <h2 id="authModalTitle" class="font-poster text-2xl font-bold text-purple-950">
-          Log Masuk Admin / Pensyarah
+          Log Masuk Pensyarah
         </h2>
         <p class="text-xs font-semibold text-slate-600 mt-1">
           Masukkan kata laluan pensyarah untuk mengurus tugasan, kemaskini status dan melihat graf penuh.
@@ -1048,7 +1048,7 @@
     }
 
     /**
-     * Mengendalikan klik butang Akses Admin / Pensyarah.
+     * Mengendalikan klik butang Akses Pensyarah.
      * Jika belum log masuk, buka modal kata laluan ("saiful").
      */
     function handleLecturerAccessClick() {
@@ -1103,7 +1103,7 @@
         closeLecturerAuthModal();
         applyRoleVisibility();
         renderAll();
-        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin / Pensyarah.', 'success');
+        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Pensyarah.', 'success');
       } else {
         if (errMsg) errMsg.classList.remove('hidden');
         if (input) {
@@ -1140,7 +1140,7 @@
         studentSection?.classList.add('hidden');
         lecturerSection?.classList.remove('hidden');
         if (roleBadge) {
-          roleBadge.textContent = '👩‍🏫 Mod Admin / Pensyarah';
+          roleBadge.textContent = '👩‍🏫 Mod Pensyarah';
           roleBadge.className = 'poster-pill bg-fuchsia-300 text-[#1e1035] text-xs font-extrabold px-3 py-1 rounded-full';
         }
         if (subtitle) {
