@@ -167,7 +167,7 @@
           </p>
         </div>
 
-        <!-- Kawalan Peranan: Paparan Pelajar (Lalai) & Akses Admin / Pensyarah -->
+        <!-- Kawalan Peranan: Paparan Pelajar (Lalai) & Akses Admin/Pensyarah -->
         <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2.5 shrink-0">
           <button
             id="btnViewStudent"
@@ -184,7 +184,7 @@
             onclick="openLecturerAuthModal()"
             class="poster-btn px-4 py-2.5 rounded-xl bg-[#facc15] text-[#1e1035] font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
           >
-            <span>Akses Pensyarah</span>
+            <span>Akses Admin/Pensyarah</span>
           </button>
 
           <button
@@ -740,7 +740,7 @@
         Akses Terhad
       </span>
       <h3 class="font-poster text-2xl font-bold text-[#1e1035] mb-1">
-        Log Masuk Admin / Pensyarah
+        Log Masuk Admin/Pensyarah
       </h3>
       <p class="text-xs sm:text-sm font-semibold text-[#1e1035]/75 mb-4">
         Masukkan kata laluan pensyarah untuk mengurus tugasan, pelajar dan data GSheet.
@@ -974,7 +974,7 @@
         errEl.classList.add('hidden');
         closeLecturerAuthModal();
         showLecturerDashboard();
-        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin / Pensyarah.', 'success');
+        showToast('Akses Dibenarkan', 'Selamat datang ke Dashboard Admin/Pensyarah.', 'success');
       } else {
         errEl.classList.remove('hidden');
         input.focus();
@@ -1075,17 +1075,60 @@
       const studentClass = classInput.value.trim();
       if (!name || !regNo || !studentClass) return;
 
-      const newStudent = {
-        id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        name,
-        regNo,
-        className: studentClass
-      };
+      // Semak jika pelajar sudah wujud (contohnya daripada penghantaran awal sebelum didaftarkan)
+      const existingIndex = state.students.findIndex(
+        (s) => s.regNo.toLowerCase() === regNo.toLowerCase() || s.name.toLowerCase() === name.toLowerCase()
+      );
 
-      state.students.push(newStudent);
+      let targetStudent;
+      if (existingIndex !== -1) {
+        const existingStudent = state.students[existingIndex];
+        const oldId = existingStudent.id;
+        targetStudent = {
+          ...existingStudent,
+          name,
+          regNo,
+          className: studentClass
+        };
+        state.students[existingIndex] = targetStudent;
+
+        // Pindahkan status tugasan lama ke ID pelajar yang sama dan bersihkan kunci lama jika berbeza
+        if (oldId !== targetStudent.id) {
+          state.assignments.forEach((asg) => {
+            const oldKey = `${oldId}__${asg.id}`;
+            const newKey = `${targetStudent.id}__${asg.id}`;
+            if (state.statusMatrix[oldKey]) {
+              state.statusMatrix[newKey] = state.statusMatrix[oldKey];
+              delete state.statusMatrix[oldKey];
+            }
+          });
+        }
+
+        // Selaraskan studentId pada log penghantaran sedia ada
+        state.submissionLogs.forEach((log) => {
+          if (
+            log.studentId === oldId ||
+            (log.regNo && log.regNo.toLowerCase() === regNo.toLowerCase()) ||
+            (log.studentName && log.studentName.toLowerCase() === name.toLowerCase())
+          ) {
+            log.studentId = targetStudent.id;
+            log.studentName = name;
+            log.regNo = regNo;
+            log.className = studentClass;
+          }
+        });
+      } else {
+        targetStudent = {
+          id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          regNo,
+          className: studentClass
+        };
+        state.students.push(targetStudent);
+      }
 
       state.assignments.forEach((asg) => {
-        const key = `${newStudent.id}__${asg.id}`;
+        const key = `${targetStudent.id}__${asg.id}`;
         if (!state.statusMatrix[key]) {
           state.statusMatrix[key] = 'pending';
         }
@@ -1096,7 +1139,11 @@
       regInput.value = '';
       classInput.value = '';
       renderAll();
-      showToast('Pelajar Ditambah', `${name} (${studentClass}) telah didaftarkan.`, 'success');
+      showToast(
+        existingIndex !== -1 ? 'Rekod Pelajar Dikemaskini' : 'Pelajar Ditambah',
+        `${name} (${studentClass}) telah diselaraskan dalam senarai kelas.`,
+        'success'
+      );
     }
 
     /**
