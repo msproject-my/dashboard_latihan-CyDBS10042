@@ -365,12 +365,12 @@
                     </div>
                     
                     <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950 space-y-1">
-                        <p class="font-bold">Langkah Pemasangan (Hanya sekali sahaja):</p>
+                        <p class="font-bold">Langkah Pemasangan (Auto-Kesan Google Form - Tanpa Perlu Set ID):</p>
                         <ol class="list-decimal list-inside space-y-0.5">
                             <li>Buka Google Form anda (<code class="font-bold">PENGHANTARAN LATIHAN</code>) &rarr; tab <strong>Responses</strong> &rarr; klik ikon hijau <strong>View in Sheets</strong>.</li>
                             <li>Di dalam Google Sheet tersebut, klik menu <strong>Extensions &rarr; Apps Script</strong>.</li>
-                            <li>Padam semua kod asal, tampal kod di bawah, dan tukar <code class="bg-amber-200 px-1 rounded font-bold">ID_GOOGLE_FORM_ANDA</code> kepada ID form anda (bahagian panjang dalam URL edit form).</li>
-                            <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), kemudian salin URL yang diberikan ke dalam kotak No. 1 di atas.</li>
+                            <li>Padam semua kod asal, tampal kod baharu di bawah (ia terus mengesan Google Form anda secara automatik!).</li>
+                            <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), dan salin URL ke kotak No. 1 di atas.</li>
                         </ol>
                     </div>
 
@@ -529,10 +529,16 @@
         let currentStatusFilter = "ALL";
         let autoSyncInterval = null;
 
-        // KOD GOOGLE APPS SCRIPT LENGKAP (BACA, KEMASKINI FORM, TAMBAH PELAJAR, PADAM PELAJAR, STATUS)
-        const APPS_SCRIPT_TEMPLATE = `// KOD GOOGLE APPS SCRIPT 2-HALA UNTUK GOOGLE FORM & SHEET ANDA
-// 1. Gantikan ID di bawah dengan ID Google Form anda (lihat URL edit Google Form: /d/ID_FORM_DISINI/edit)
-var FORM_ID = "ID_GOOGLE_FORM_ANDA"; 
+        // KOD GOOGLE APPS SCRIPT LENGKAP (AUTO-KESAN GOOGLE FORM DARI SHEET)
+        const APPS_SCRIPT_TEMPLATE = `// KOD GOOGLE APPS SCRIPT 2-HALA AUTOMATIK (TANPA PERLU SET FORM_ID MANUAL)
+function getLinkedForm_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var formUrl = ss.getFormUrl();
+  if (!formUrl) {
+    throw new Error("Google Sheet ini tidak dipautkan dengan mana-mana Google Form.");
+  }
+  return FormApp.openByUrl(formUrl);
+}
 
 function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -564,8 +570,8 @@ function doGet(e) {
   }
   
   var formExercises = [];
-  if (FORM_ID !== "ID_GOOGLE_FORM_ANDA") {
-    var form = FormApp.openById(FORM_ID);
+  try {
+    var form = getLinkedForm_();
     var items = form.getItems();
     for (var j = 0; j < items.length; j++) {
       if (items[j].getTitle().toUpperCase().indexOf("TUGASAN") !== -1) {
@@ -576,6 +582,8 @@ function doGet(e) {
         }
       }
     }
+  } catch (err) {
+    Logger.log("Info Form: " + err.message);
   }
 
   return ContentService.createTextOutput(JSON.stringify({
@@ -590,25 +598,33 @@ function doPost(e) {
   var payload = JSON.parse(e.postData.contents);
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   
-  // 1. Kemaskini senarai pilihan "TUGASAN" di dalam Google Form
+  // 1. Kemaskini senarai pilihan "TUGASAN" di dalam Google Form secara automatik
   if (payload.action === "UPDATE_FORM_EXERCISES") {
-    if (FORM_ID === "ID_GOOGLE_FORM_ANDA") {
-      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Sila set FORM_ID dalam Apps Script." })).setMimeType(ContentService.MimeType.JSON);
-    }
-    var form = FormApp.openById(FORM_ID);
-    var items = form.getItems();
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].getTitle().toUpperCase().indexOf("TUGASAN") !== -1) {
-        if (items[i].getType() == FormApp.ItemType.LIST) {
-          items[i].asListItem().setChoiceValues(payload.exercises);
-        } else if (items[i].getType() == FormApp.ItemType.MULTIPLE_CHOICE) {
-          items[i].asMultipleChoiceItem().setChoiceValues(payload.exercises);
-        } else if (items[i].getType() == FormApp.ItemType.TEXT) {
-          items[i].setHelpText("Senarai Tugasan Aktif: " + payload.exercises.join(" | "));
+    try {
+      var form = getLinkedForm_();
+      var items = form.getItems();
+      var updated = false;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].getTitle().toUpperCase().indexOf("TUGASAN") !== -1) {
+          if (items[i].getType() == FormApp.ItemType.LIST) {
+            items[i].asListItem().setChoiceValues(payload.exercises);
+            updated = true;
+          } else if (items[i].getType() == FormApp.ItemType.MULTIPLE_CHOICE) {
+            items[i].asMultipleChoiceItem().setChoiceValues(payload.exercises);
+            updated = true;
+          } else if (items[i].getType() == FormApp.ItemType.TEXT) {
+            items[i].setHelpText("Senarai Tugasan Aktif: " + payload.exercises.join(" | "));
+            updated = true;
+          }
         }
       }
+      if (!updated) {
+        return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Soalan bertajuk TUGASAN tidak ditemui dalam form." })).setMimeType(ContentService.MimeType.JSON);
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", message: "Google Form berjaya dikemaskini secara automatik!" })).setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.message })).setMimeType(ContentService.MimeType.JSON);
     }
-    return ContentService.createTextOutput(JSON.stringify({ status: "success", message: "Google Form dikemaskini!" })).setMimeType(ContentService.MimeType.JSON);
   }
   
   // 2. Kemaskini status semakan pelajar di dalam Google Sheet
