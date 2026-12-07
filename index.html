@@ -267,9 +267,9 @@
 
                             <div>
                                 <label for="kelas" class="block font-comic text-sm sm:text-base font-bold text-[#38105C] mb-1">
-                                    <i class="fa-solid fa-chalkboard-user text-purple-700 mr-1.5"></i> Kelas / Seksyen <span class="text-red-600">*</span>
+                                    <i class="fa-solid fa-chalkboard-user text-purple-700 mr-1.5"></i> Kelas / Seksyen <span class="text-xs font-semibold text-slate-500">(Pilihan)</span>
                                 </label>
-                                <input type="text" id="kelas" name="kelas" required
+                                <input type="text" id="kelas" name="kelas"
                                     placeholder="Contoh: DEM 2A / 5 SAINS 1"
                                     class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900 uppercase placeholder:normal-case placeholder:font-medium">
                             </div>
@@ -368,13 +368,13 @@
             </div>
             <form id="adminLoginForm" class="p-6 space-y-4">
                 <p class="text-xs font-semibold text-slate-600">
-                    Masukkan kata laluan pentadbir 
+                    Masukkan kata laluan pentadbir untuk membuka <strong>DASHBOARD_latihan.html</strong> (Pengurusan Pelajar, Latihan &amp; Tetapan Apps Script).
                 </p>
                 <div>
                     <label for="adminPasswordInput" class="block font-comic text-sm font-bold text-[#38105C] mb-1">
                         Kata Laluan Pentadbir:
                     </label>
-                    <input type="password" id="adminPasswordInput" required placeholder=""
+                    <input type="password" id="adminPasswordInput" required placeholder="Kata laluan lalai: saiful"
                         class="comic-input w-full px-4 py-2.5 text-sm font-bold text-slate-900">
                     <p id="adminLoginError" class="hidden text-xs font-bold text-red-600 mt-1.5">
                         <i class="fa-solid fa-circle-exclamation mr-1"></i> Kata laluan tidak tepat!
@@ -433,16 +433,16 @@
             cachedLatihanList = latihanArray;
             const studentClass = (kelasInput.value || '').trim().toUpperCase();
 
-            // Tapis latihan yang statusnya "Aktif" dan sepadan dengan kelas (atau "Semua Kelas")
-            const activeItems = latihanArray.filter(item => {
-                const isAktif = !item.status || item.status === 'Aktif';
-                if (!isAktif) return false;
+            // Ambil semua latihan yang berstatus "Aktif"
+            const activeItems = latihanArray.filter(item => !item.status || item.status === 'Aktif');
 
-                const targetKelas = (item.kelas || 'Semua Kelas').trim().toUpperCase();
-                if (!studentClass || targetKelas === 'SEMUA KELAS' || targetKelas === 'ALL' || targetKelas === '') {
-                    return true;
-                }
-                return targetKelas.includes(studentClass) || studentClass.includes(targetKelas);
+            // Susun supaya latihan yang sepadan dengan kelas pelajar berada di atas
+            activeItems.sort((a, b) => {
+                const kelasA = (a.kelas || 'Semua Kelas').trim().toUpperCase();
+                const kelasB = (b.kelas || 'Semua Kelas').trim().toUpperCase();
+                const matchA = studentClass && (kelasA.includes(studentClass) || studentClass.includes(kelasA)) ? 1 : 0;
+                const matchB = studentClass && (kelasB.includes(studentClass) || studentClass.includes(kelasB)) ? 1 : 0;
+                return matchB - matchA;
             });
 
             const previousSelection = latihanSelect.value;
@@ -461,8 +461,11 @@
             activeItems.forEach(item => {
                 const opt = document.createElement('option');
                 opt.value = item.tajuk;
+                const targetKelas = (item.kelas || 'Semua Kelas').trim().toUpperCase();
+                const isClassMatch = studentClass && targetKelas !== 'SEMUA KELAS' && (targetKelas.includes(studentClass) || studentClass.includes(targetKelas));
+                
                 opt.textContent = item.kelas && item.kelas !== 'Semua Kelas'
-                    ? `${item.tajuk} [${item.kelas}]`
+                    ? `${isClassMatch ? '⭐ ' : ''}${item.tajuk} [${item.kelas}]`
                     : item.tajuk;
                 latihanSelect.appendChild(opt);
             });
@@ -598,7 +601,7 @@
                 const payload = {
                     namaPelajar: document.getElementById('namaPelajar').value.trim().toUpperCase(),
                     noPendaftaran: document.getElementById('noPendaftaran').value.trim().toUpperCase(),
-                    kelas: document.getElementById('kelas').value.trim().toUpperCase(),
+                    kelas: document.getElementById('kelas').value.trim().toUpperCase() || '-',
                     latihan: latihanInput.value.trim(),
                     fileName: file.name,
                     mimeType: file.type || 'application/octet-stream',
