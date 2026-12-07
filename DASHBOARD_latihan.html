@@ -102,14 +102,14 @@
                     <i class="fa-solid fa-arrows-rotate"></i>
                     <span>Segerak Data (Google Sheet)</span>
                 </button>
-                <a id="openFormHeaderBtn" href="HANTAR_LATIHAN.html" class="bg-[#38105C] hover:bg-purple-900 text-white font-comic text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl border-3 border-[#38105C] shadow-[0_4px_0_#1E0636] flex items-center gap-2 transition">
+                <a href="HANTAR_LATIHAN.html" class="bg-[#38105C] hover:bg-purple-900 text-white font-comic text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl border-3 border-[#38105C] shadow-[0_4px_0_#1E0636] flex items-center gap-2 transition">
                     <i class="fa-solid fa-arrow-up-right-from-square text-yellow-400"></i>
                     <span>Buka Borang Pelajar</span>
                 </a>
             </div>
         </header>
 
-        <!-- STATUS SISTEM REKOD -->
+        <!-- STATUS SISTEM REKOD (DIPINDAHKAN DARI BORANG PELAJAR) -->
         <div class="comic-card p-5 relative pt-7 mt-4">
             <div class="pill-header-purple inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-comic text-xs sm:text-sm font-bold uppercase tracking-wide absolute -top-4 left-5">
                 <i class="fa-solid fa-satellite-dish text-yellow-300"></i>
@@ -127,16 +127,16 @@
                 <div class="lg:col-span-7 bg-amber-50 border-2 border-amber-300 rounded-xl p-3 text-xs font-semibold text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5 truncate">
                         <i class="fa-solid fa-table text-green-600"></i>
-                        <span class="truncate"><strong>Sheet ID:</strong> <span id="displayTopSheetId">1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU</span></span>
+                        <span class="truncate"><strong>Sheet ID:</strong> 1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU</span>
                     </div>
                     <div class="flex items-center gap-1.5 truncate">
                         <i class="fa-brands fa-google-drive text-blue-600"></i>
-                        <span class="truncate"><strong>Drive ID:</strong> <span id="displayTopDriveId">11LmcckvfTjStyok0cwtLkN6QbiuiMDWV</span></span>
+                        <span class="truncate"><strong>Drive ID:</strong> 11LmcckvfTjStyok0cwtLkN6QbiuiMDWV</span>
                     </div>
                 </div>
             </div>
             <p class="text-xs font-semibold text-slate-600 mt-2.5">
-                Senarai <strong>Latihan / Amali</strong> di dalam borang pelajar (<strong>HANTAR_LATIHAN.html</strong>) akan dikemas kini secara automatik mengikut tugasan aktif yang anda tetapkan di bawah.
+                Senarai <strong>Latihan / Amali</strong> di dalam borang pelajar akan dikemas kini secara automatik mengikut tugasan aktif yang anda tetapkan di bawah.
             </p>
         </div>
 
@@ -210,13 +210,16 @@
             </button>
         </div>
 
-        <!-- TAB 1: SEMAKAN STATUS PENGHANTARAN PELAJAR MENGIKUT KELAS & LATIHAN -->
+        <!-- =====================================================================
+             TAB 1: SEMAKAN STATUS PENGHANTARAN PELAJAR MENGIKUT KELAS & LATIHAN
+             ===================================================================== -->
         <section id="tabSemakan" class="tab-content comic-card p-6 relative pt-8">
             <div class="pill-header-purple inline-flex items-center gap-2 px-5 py-1.5 rounded-full font-comic text-sm sm:text-base font-bold uppercase absolute -top-5 left-6">
                 <i class="fa-solid fa-magnifying-glass-chart text-yellow-300"></i>
                 SEMAKAN STATUS PENGHANTARAN TUGASAN PELAJAR
             </div>
 
+            <!-- Penapis Kelas & Latihan -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5 mt-2 bg-sky-50/90 p-4 rounded-2xl border-2.5 border-[#38105C]">
                 <div>
                     <label class="block text-xs font-extrabold text-[#38105C] uppercase mb-1">Tapis Mengikut Kelas:</label>
@@ -236,6 +239,7 @@
                 </div>
             </div>
 
+            <!-- Jadual Semakan -->
             <div class="overflow-x-auto rounded-2xl border-2.5 border-[#38105C]">
                 <table class="w-full text-left border-collapse bg-white text-sm">
                     <thead>
@@ -258,7 +262,9 @@
             </div>
         </section>
 
-        <!-- TAB 2: SET LATIHAN (AUTO-LINK KE DROPDOWN BORANG PELAJAR) -->
+        <!-- =====================================================================
+             TAB 2: SET LATIHAN (AUTO-LINK KE DROPDOWN BORANG PELAJAR)
+             ===================================================================== -->
         <section id="tabLatihan" class="tab-content hidden comic-card p-6 relative pt-8">
             <div class="pill-header-purple inline-flex items-center gap-2 px-5 py-1.5 rounded-full font-comic text-sm sm:text-base font-bold uppercase absolute -top-5 left-6">
                 <i class="fa-solid fa-list-check text-yellow-300"></i>
@@ -266,6 +272,7 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+                <!-- Borang Tambah Latihan -->
                 <div class="lg:col-span-5 bg-amber-50 border-2.5 border-[#38105C] rounded-2xl p-5 space-y-4">
                     <h3 class="font-comic text-base font-bold text-[#38105C] uppercase">
                         <i class="fa-solid fa-plus-circle text-purple-700 mr-1"></i> Tambah Tugasan / Latihan Baharu
@@ -287,6 +294,7 @@
                     </form>
                 </div>
 
+                <!-- Senarai Latihan Sedia Ada -->
                 <div class="lg:col-span-7 space-y-3">
                     <div class="flex items-center justify-between">
                         <h3 class="font-comic text-base font-bold text-[#38105C] uppercase">Senarai Latihan Ditetapkan</h3>
@@ -299,7 +307,9 @@
             </div>
         </section>
 
-        <!-- TAB 3: URUS SENARAI PELAJAR DALAM KELAS -->
+        <!-- =====================================================================
+             TAB 3: URUS SENARAI PELAJAR DALAM KELAS
+             ===================================================================== -->
         <section id="tabPelajar" class="tab-content hidden comic-card p-6 relative pt-8">
             <div class="pill-header-purple inline-flex items-center gap-2 px-5 py-1.5 rounded-full font-comic text-sm sm:text-base font-bold uppercase absolute -top-5 left-6">
                 <i class="fa-solid fa-users-gear text-yellow-300"></i>
@@ -307,6 +317,7 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+                <!-- Tambah Pelajar (Individu / Pukal) -->
                 <div class="lg:col-span-5 space-y-4">
                     <div class="bg-sky-50 border-2.5 border-[#38105C] rounded-2xl p-4 space-y-3">
                         <h3 class="font-comic text-sm font-bold text-[#38105C] uppercase">Tambah Pelajar Individu</h3>
@@ -332,6 +343,7 @@
                     </div>
                 </div>
 
+                <!-- Jadual Senarai Pelajar -->
                 <div class="lg:col-span-7">
                     <div class="overflow-x-auto rounded-2xl border-2.5 border-[#38105C] max-h-[450px]">
                         <table class="w-full text-left border-collapse bg-white text-xs sm:text-sm">
@@ -350,85 +362,66 @@
             </div>
         </section>
 
-        <!-- TAB 4: TETAPAN INTEGRASI APPS SCRIPT & PAUTAN BORANG -->
+        <!-- =====================================================================
+             TAB 4: TETAPAN INTEGRASI APPS SCRIPT & KOD BACKEND LENGKAP
+             ===================================================================== -->
         <section id="tabIntegrasi" class="tab-content hidden comic-card p-6 relative pt-8">
             <div class="pill-header-purple inline-flex items-center gap-2 px-5 py-1.5 rounded-full font-comic text-sm sm:text-base font-bold uppercase absolute -top-5 left-6">
                 <i class="fa-solid fa-code text-yellow-300"></i>
-                TETAPAN INTEGRASI APPS SCRIPT &amp; PAUTAN BORANG
+                TETAPAN INTEGRASI APPS SCRIPT &amp; KESELAMATAN
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
-                <!-- Tetapan URL, Pautan Borang & Kata Laluan -->
+                <!-- Tetapan URL & Kata Laluan -->
                 <div class="lg:col-span-5 space-y-4">
                     <div class="bg-amber-50 border-2.5 border-[#38105C] rounded-2xl p-5 space-y-3">
-                        <h3 class="font-comic text-base font-bold text-[#38105C] uppercase">1. Pautan Web App Apps Script</h3>
+                        <h3 class="font-comic text-base font-bold text-[#38105C] uppercase">Pautan Web App Apps Script</h3>
                         <p class="text-xs font-semibold text-slate-600">
-                            URL yang disimpan di sini akan digunakan secara automatik oleh <strong>Dashboard (index.html)</strong> dan <strong>Borang Pelajar (HANTAR_LATIHAN.html)</strong>.
+                            URL yang disimpan di sini akan digunakan secara automatik oleh <strong>Dashboard</strong> dan <strong>Borang Pelajar (HANTAR_LATIHAN.html)</strong>.
                         </p>
                         <div>
                             <label class="block text-xs font-extrabold text-[#38105C] uppercase mb-1">URL Web App (/exec):</label>
                             <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="comic-input w-full px-3 py-2.5 text-xs font-bold">
                         </div>
-
-                        <div class="grid grid-cols-1 gap-2.5 pt-1">
-                            <div>
-                                <label class="block text-xs font-extrabold text-[#38105C] uppercase mb-1">ID Google Sheet:</label>
-                                <input type="text" id="sheetIdInput" value="1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU" class="comic-input w-full px-3 py-2 text-xs font-mono font-bold">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-extrabold text-[#38105C] uppercase mb-1">ID Folder Google Drive:</label>
-                                <input type="text" id="driveIdInput" value="11LmcckvfTjStyok0cwtLkN6QbiuiMDWV" class="comic-input w-full px-3 py-2 text-xs font-mono font-bold">
-                            </div>
-                        </div>
-
                         <button type="button" id="saveScriptUrlBtn" class="btn-comic-yellow w-full py-2.5 px-4 rounded-xl font-comic text-sm font-bold uppercase cursor-pointer">
-                            <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Tetapan URL &amp; ID
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Tetapan URL
                         </button>
 
                         <div class="pt-2 border-t border-amber-300 text-xs font-semibold space-y-1 text-slate-700">
-                            <p class="truncate"><i class="fa-solid fa-table text-green-600 mr-1"></i> <strong>ID Google Sheet:</strong> <span id="displayCardSheetId">1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU</span></p>
-                            <p class="truncate"><i class="fa-brands fa-google-drive text-blue-600 mr-1"></i> <strong>ID Google Drive:</strong> <span id="displayCardDriveId">11LmcckvfTjStyok0cwtLkN6QbiuiMDWV</span></p>
+                            <p><i class="fa-solid fa-table text-green-600 mr-1"></i> <strong>ID Google Sheet:</strong> 1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU</p>
+                            <p><i class="fa-brands fa-google-drive text-blue-600 mr-1"></i> <strong>ID Google Drive:</strong> 11LmcckvfTjStyok0cwtLkN6QbiuiMDWV</p>
                         </div>
                     </div>
 
-                    <!-- Tetapan Pautan Fail Borang Pelajar -->
-                    <div class="bg-sky-50 border-2.5 border-[#38105C] rounded-2xl p-5 space-y-3">
-                        <h3 class="font-comic text-sm font-bold text-[#38105C] uppercase">2. Pautan &amp; Eksport Borang Pelajar</h3>
-                        <p class="text-xs font-semibold text-slate-600">
-                            Dipautkan terus ke <strong>HANTAR_LATIHAN.html</strong>. Gunakan butang muat turun di bawah untuk mendapatkan fail borang yang sudah siap tertanam URL Apps Script anda.
-                        </p>
+                    <!-- Tukar Kata Laluan Admin -->
+                    <div class="bg-white border-2.5 border-[#38105C] rounded-2xl p-5 space-y-3">
+                        <h3 class="font-comic text-sm font-bold text-[#38105C] uppercase">Tukar Kata Laluan Dashboard</h3>
                         <div class="flex gap-2">
-                            <input type="text" id="studentFormUrlInput" value="HANTAR_LATIHAN.html" class="comic-input flex-1 px-3 py-2 text-xs font-bold">
-                            <button type="button" id="saveFormUrlBtn" class="bg-[#38105C] text-yellow-300 font-comic text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                                Kemas Kini
+                            <input type="password" id="newAdminPassInput" placeholder="Kata laluan baharu..." class="comic-input flex-1 px-3 py-2 text-xs font-bold">
+                            <button type="button" id="saveNewPassBtn" class="bg-[#38105C] text-yellow-300 font-comic text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+                                Tukar
                             </button>
                         </div>
-                        <button type="button" id="exportStudentHtmlBtn" class="btn-comic-yellow w-full py-2 px-3 rounded-xl font-comic text-xs font-bold uppercase cursor-pointer">
-                            <i class="fa-solid fa-file-export mr-1"></i> Muat Turun HANTAR_LATIHAN.html (URL Tertanam)
+                    </div>
+                </div>
+
+                <!-- Kod Penuh Google Apps Script -->
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-comic text-base font-bold text-[#38105C] uppercase">Kod Google Apps Script (Versi Penuh Dashboard + Form)</h3>
+                        <button type="button" id="copyFullScriptBtn" class="btn-comic-yellow font-comic text-xs font-bold px-3.5 py-1.5 rounded-xl cursor-pointer">
+                            <i class="fa-solid fa-copy mr-1"></i> Salin Semua Kod
                         </button>
                     </div>
                     <p class="text-xs font-semibold text-slate-600">
                         Gantikan kod di <strong>script.google.com</strong> dengan kod ini supaya Google Sheet menguruskan tab <em>Rekod_Penghantaran</em>, <em>Senarai_Latihan</em>, dan <em>Senarai_Pelajar</em> secara automatik.
                     </p>
-                    <pre id="fullAppsScriptCode" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] overflow-x-auto max-h-[420px] font-mono leading-relaxed border-3 border-[#38105C]">// =========================================================================
+                    <pre id="fullAppsScriptCode" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] overflow-x-auto max-h-[380px] font-mono leading-relaxed border-3 border-[#38105C]">// =========================================================================
 // GOOGLE APPS SCRIPT LENGKAP: PORTAL PELAJAR & DASHBOARD PENSYARAH
 // =========================================================================
 
-const SHEET_ID = "<span id="codeSheetId">1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU</span>";
-const DRIVE_FOLDER_ID = "<span id="codeDriveId">11LmcckvfTjStyok0cwtLkN6QbiuiMDWV</span>";
+const SHEET_ID = "1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU";
+const DRIVE_FOLDER_ID = "11LmcckvfTjStyok0cwtLkN6QbiuiMDWV";
 
 // GET: Membekalkan senarai latihan aktif ke Form & semua rekod ke Dashboard
-// ... existing code ... -->
-        document.getElementById('saveScriptUrlBtn').addEventListener('click', () => {
-            const val = document.getElementById('scriptUrlInput').value.trim();
-            const sheetIdVal = document.getElementById('sheetIdInput').value.trim() || '1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU';
-            const driveIdVal = document.getElementById('driveIdInput').value.trim() || '11LmcckvfTjStyok0cwtLkN6QbiuiMDWV';
-
-            if (!val.startsWith('https://script.google.com/')) {
-// ... existing code ... -->
-        function applySavedIdsToUI() {
-            const sId = localStorage.getItem('portal_custom_sheet_id') || '1Jfcq8XAZiqFNVxHs3d4OsW1YW-hQ9F-XfS_rYQMY2jU';
-            const dId = localStorage.getItem('portal_custom_drive_id') || '11LmcckvfTjStyok0cwtLkN6QbiuiMDWV';
-
-            if (document.getElementById('sheetIdInput')) document.getElementById('sheetIdInput').value = sId;
 // ... existing code ... -->
