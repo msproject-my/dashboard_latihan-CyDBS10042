@@ -157,7 +157,7 @@
 
     <div class="max-w-5xl mx-auto relative z-10">
         
-        <!-- BAR ATAS: AKSES ADMIN KE DASHBOARD -->
+        <!-- BAR ATAS: AKSES ADMIN KE DASHBOARD_latihan.html -->
         <div class="flex justify-end mb-3">
             <button type="button" id="openAdminLoginBtn"
                 class="bg-[#38105C] hover:bg-purple-900 text-yellow-300 font-comic text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2.5 border-white shadow-[0_4px_0_#38105C] flex items-center gap-2 transition active:translate-y-0.5 cursor-pointer">
@@ -237,7 +237,7 @@
                             <h4 id="statusTitle" class="font-comic text-base uppercase"></h4>
                             <p id="statusMessage" class="font-semibold text-xs sm:text-sm mt-0.5"></p>
                         </div>
-                        <button type="button" onclick="hideStatus()" class="text-current opacity-70 hover:opacity-100">
+                        <button type="button" onclick="hideStatus()" class="text-current opacity-70 hover:opacity-100 cursor-pointer">
                             <i class="fa-solid fa-xmark text-lg"></i>
                         </button>
                     </div>
@@ -275,7 +275,7 @@
                             </div>
                         </div>
 
-                        <!-- 4. Latihan Yang Dibuat -->
+                        <!-- 4. Latihan Yang Dibuat (Auto-Link dari DASHBOARD_latihan.html & Google Sheet) -->
                         <div>
                             <div class="flex items-center justify-between mb-1">
                                 <label for="latihan" class="block font-comic text-sm sm:text-base font-bold text-[#38105C]">
@@ -286,11 +286,11 @@
                                 </button>
                             </div>
                             <div class="relative">
-                                <select id="latihanSelect" class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900 mb-2">
+                                <select id="latihanSelect" class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900 mb-2 bg-amber-50/70">
                                     <option value="">-- Memuatkan Senarai Latihan Aktif... --</option>
                                 </select>
                                 <input type="text" id="latihan" name="latihan" required
-                                    placeholder="Atau taip tajuk latihan di sini..."
+                                    placeholder="Pilih dari senarai di atas atau taip tajuk latihan di sini..."
                                     class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900">
                             </div>
                         </div>
@@ -354,7 +354,7 @@
         </footer>
     </div>
 
-    <!-- MODAL LOG MASUK ADMIN (AKSES KE DASHBOARD) -->
+    <!-- MODAL LOG MASUK ADMIN (AKSES KE DASHBOARD_latihan.html) -->
     <div id="adminLoginModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="comic-card w-full max-w-md overflow-hidden">
             <div class="bg-[#38105C] text-white px-6 py-4 flex items-center justify-between border-b-4 border-yellow-400">
@@ -368,7 +368,7 @@
             </div>
             <form id="adminLoginForm" class="p-6 space-y-4">
                 <p class="text-xs font-semibold text-slate-600">
-                    Masukkan kata laluan pentadbir untuk membuka <strong>Dashboard Pengurusan Pelajar, Latihan &amp; Tetapan Apps Script</strong>.
+                    Masukkan kata laluan pentadbir untuk membuka <strong>DASHBOARD_latihan.html</strong> (Pengurusan Pelajar, Latihan &amp; Tetapan Apps Script).
                 </p>
                 <div>
                     <label for="adminPasswordInput" class="block font-comic text-sm font-bold text-[#38105C] mb-1">
@@ -391,7 +391,7 @@
 
     <script>
         // =========================================================================
-        // KONFIGURASI URL WEB APP APPS SCRIPT & PAUTAN DASHBOARD (index.html)
+        // KONFIGURASI URL WEB APP APPS SCRIPT & PAUTAN DASHBOARD
         // =========================================================================
         const DEFAULT_SCRIPT_URL = ""; 
         const DASHBOARD_URL = "DASHBOARD_latihan.html";
@@ -445,7 +445,9 @@
                 return targetKelas.includes(studentClass) || studentClass.includes(targetKelas);
             });
 
+            const previousSelection = latihanSelect.value;
             latihanSelect.innerHTML = '';
+
             if (activeItems.length === 0) {
                 latihanSelect.innerHTML = '<option value="">-- Tiada latihan aktif ditemui (Sila taip di bawah) --</option>';
                 return;
@@ -464,6 +466,10 @@
                     : item.tajuk;
                 latihanSelect.appendChild(opt);
             });
+
+            if (previousSelection && activeItems.some(i => i.tajuk === previousSelection)) {
+                latihanSelect.value = previousSelection;
+            }
         }
 
         // Muat turun senarai latihan dari Google Sheet (GET) dengan fallback localStorage
@@ -472,24 +478,32 @@
             latihanSelect.innerHTML = '<option value="">-- Memuatkan Senarai Latihan... --</option>';
 
             // 1. Cuba tarik dari Google Sheet melalui Apps Script (jika URL wujud)
-            if (scriptUrl) {
+            if (scriptUrl && scriptUrl.startsWith('https://script.google.com/')) {
                 try {
                     const fetchUrl = scriptUrl + (scriptUrl.includes('?') ? '&' : '?') + 'action=getConfig&t=' + Date.now();
-                    const res = await fetch(fetchUrl);
-                    const data = await res.json();
-                    if (data.status === 'success' && Array.isArray(data.latihan)) {
-                        localStorage.setItem('portal_senarai_latihan', JSON.stringify(data.latihan));
-                        renderDropdownOptions(data.latihan);
-                        return;
+                    const res = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.status === 'success' && Array.isArray(data.latihan)) {
+                            localStorage.setItem('portal_senarai_latihan', JSON.stringify(data.latihan));
+                            renderDropdownOptions(data.latihan);
+                            return;
+                        }
                     }
                 } catch (err) {
                     console.warn('Gagal tarik senarai latihan dari Google Sheet, menggunakan simpanan tempatan:', err);
                 }
             }
 
-            // 2. Fallback: Baca dari localStorage yang disimpan oleh Dashboard
-            const localData = JSON.parse(localStorage.getItem('portal_senarai_latihan') || '[]');
-            if (localData.length > 0) {
+            // 2. Fallback: Baca dari localStorage yang disimpan oleh DASHBOARD_latihan.html
+            let localData = [];
+            try {
+                localData = JSON.parse(localStorage.getItem('portal_senarai_latihan') || '[]');
+            } catch (e) {
+                localData = [];
+            }
+
+            if (Array.isArray(localData) && localData.length > 0) {
                 renderDropdownOptions(localData);
             } else {
                 latihanSelect.innerHTML = '<option value="">-- Tiada senarai latihan (Pastikan URL Apps Script ditetapkan di Dashboard) --</option>';
@@ -497,6 +511,14 @@
         }
 
         document.getElementById('refreshLatihanBtn').addEventListener('click', loadLatihanDropdown);
+
+        // Auto-segerak jika pensyarah mengemas kini latihan dalam tab Dashboard yang lain
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'portal_senarai_latihan' || event.key === 'student_portal_apps_script_url') {
+                loadLatihanDropdown();
+            }
+        });
+        window.addEventListener('focus', loadLatihanDropdown);
 
         // Pratonton Fail Dipilih
         fileInput.addEventListener('change', () => {
@@ -633,7 +655,7 @@
 
         adminLoginForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const savedPass = localStorage.getItem('portal_admin_password') || 'admin123';
+            const savedPass = localStorage.getItem('portal_admin_password') || 'saiful';
             if (adminPasswordInput.value === savedPass) {
                 sessionStorage.setItem('portal_admin_authenticated', 'true');
                 window.location.href = DASHBOARD_URL;
