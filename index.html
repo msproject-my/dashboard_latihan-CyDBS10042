@@ -391,200 +391,196 @@
 
     <script>
         // =========================================================================
-        // KONFIGURASI URL WEB APP APPS SCRIPT
-        // Tip: Tampal URL Web App (/exec) anda di dalam DEFAULT_SCRIPT_URL di bawah
-        // supaya pelajar di telefon/komputer lain terus bersambung tanpa perlu set manual.
+        // KONFIGURASI URL WEB APP APPS SCRIPT & PAUTAN DASHBOARD (index.html)
         // =========================================================================
         const DEFAULT_SCRIPT_URL = ""; 
+        const DASHBOARD_URL = "DASHBOARD_latihan.html";
 
-        const submissionForm = document.getElementById('submissionForm');
-        const latihanSelect = document.getElementById('latihanSelect');
-        const latihanInput = document.getElementById('latihan');
-        const refreshLatihanBtn = document.getElementById('refreshLatihanBtn');
-        const dokumenFileInput = document.getElementById('dokumenFile');
+        function getScriptUrl() {
+            const saved = (localStorage.getItem('student_portal_apps_script_url') || '').trim();
+            return saved || DEFAULT_SCRIPT_URL;
+        }
+
+        const form = document.getElementById('submissionForm');
+        const fileInput = document.getElementById('dokumenFile');
         const uploadPlaceholder = document.getElementById('uploadPlaceholder');
         const fileSelectedPreview = document.getElementById('fileSelectedPreview');
         const selectedFileName = document.getElementById('selectedFileName');
         const selectedFileSize = document.getElementById('selectedFileSize');
+        const latihanSelect = document.getElementById('latihanSelect');
+        const latihanInput = document.getElementById('latihan');
+        const kelasInput = document.getElementById('kelas');
         const submitBtn = document.getElementById('submitBtn');
         const submitBtnText = document.getElementById('submitBtnText');
 
-        const statusBox = document.getElementById('statusBox');
-        const statusIcon = document.getElementById('statusIcon');
-        const statusTitle = document.getElementById('statusTitle');
-        const statusMessage = document.getElementById('statusMessage');
+        let cachedLatihanList = [];
 
-        const openAdminLoginBtn = document.getElementById('openAdminLoginBtn');
-        const adminLoginModal = document.getElementById('adminLoginModal');
-        const closeAdminLoginBtn = document.getElementById('closeAdminLoginBtn');
-        const adminLoginForm = document.getElementById('adminLoginForm');
-        const adminPasswordInput = document.getElementById('adminPasswordInput');
-        const adminLoginError = document.getElementById('adminLoginError');
-
-        const FALLBACK_LATIHAN = [
-
-        ];
-
-        function getScriptUrl() {
-            return (localStorage.getItem('student_portal_apps_script_url') || DEFAULT_SCRIPT_URL).trim();
-        }
-
-        async function loadActiveLatihan() {
-            const scriptUrl = getScriptUrl();
-            const cachedLatihan = JSON.parse(localStorage.getItem('portal_senarai_latihan') || '[]');
-            if (cachedLatihan.length > 0) {
-                populateLatihanDropdown(cachedLatihan.filter(item => item.status === 'Aktif').map(item => item.tajuk));
-            } else {
-                populateLatihanDropdown(FALLBACK_LATIHAN);
+        // Pautkan dropdown terus ke input tajuk latihan
+        latihanSelect.addEventListener('change', () => {
+            if (latihanSelect.value) {
+                latihanInput.value = latihanSelect.value;
             }
+        });
 
-            if (!scriptUrl) return;
+        // Tapis semula pilihan dropdown jika pelajar menaip kelas
+        kelasInput.addEventListener('input', () => {
+            if (cachedLatihanList.length > 0) {
+                renderDropdownOptions(cachedLatihanList);
+            }
+        });
 
-            try {
-                const res = await fetch(`${scriptUrl}?action=getConfig`);
-                const data = await res.json();
-                if (data && Array.isArray(data.latihan)) {
-                    localStorage.setItem('portal_senarai_latihan', JSON.stringify(data.latihan));
-                    const aktifList = data.latihan
-                        .filter(l => (l.status || 'Aktif').toLowerCase() === 'aktif')
-                        .map(l => l.tajuk);
-                    populateLatihanDropdown(aktifList.length > 0 ? aktifList : FALLBACK_LATIHAN);
+        function renderDropdownOptions(latihanArray) {
+            cachedLatihanList = latihanArray;
+            const studentClass = (kelasInput.value || '').trim().toUpperCase();
+
+            // Tapis latihan yang statusnya "Aktif" dan sepadan dengan kelas (atau "Semua Kelas")
+            const activeItems = latihanArray.filter(item => {
+                const isAktif = !item.status || item.status === 'Aktif';
+                if (!isAktif) return false;
+
+                const targetKelas = (item.kelas || 'Semua Kelas').trim().toUpperCase();
+                if (!studentClass || targetKelas === 'SEMUA KELAS' || targetKelas === 'ALL' || targetKelas === '') {
+                    return true;
                 }
-            } catch (err) {
-                console.warn("Menggunakan senarai latihan simpanan tempatan:", err);
-            }
-        }
+                return targetKelas.includes(studentClass) || studentClass.includes(targetKelas);
+            });
 
-        function populateLatihanDropdown(list) {
-            latihanSelect.innerHTML = '<option value="">-- Pilih Tajuk Latihan yang Ditetapkan Pensyarah --</option>';
-            list.forEach(tajuk => {
+            latihanSelect.innerHTML = '';
+            if (activeItems.length === 0) {
+                latihanSelect.innerHTML = '<option value="">-- Tiada latihan aktif ditemui (Sila taip di bawah) --</option>';
+                return;
+            }
+
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = `-- Pilih Tajuk Latihan (${activeItems.length} Tugasan Aktif) --`;
+            latihanSelect.appendChild(defaultOpt);
+
+            activeItems.forEach(item => {
                 const opt = document.createElement('option');
-                opt.value = tajuk;
-                opt.textContent = tajuk;
+                opt.value = item.tajuk;
+                opt.textContent = item.kelas && item.kelas !== 'Semua Kelas'
+                    ? `${item.tajuk} [${item.kelas}]`
+                    : item.tajuk;
                 latihanSelect.appendChild(opt);
             });
-            const customOpt = document.createElement('option');
-            customOpt.value = 'CUSTOM';
-            customOpt.textContent = 'Lain-lain (Taip tajuk secara manual...)';
-            latihanSelect.appendChild(customOpt);
         }
 
-        window.addEventListener('DOMContentLoaded', loadActiveLatihan);
-        refreshLatihanBtn.addEventListener('click', loadActiveLatihan);
+        // Muat turun senarai latihan dari Google Sheet (GET) dengan fallback localStorage
+        async function loadLatihanDropdown() {
+            const scriptUrl = getScriptUrl();
+            latihanSelect.innerHTML = '<option value="">-- Memuatkan Senarai Latihan... --</option>';
 
-        // Kawalan Modal Login Admin -> Terus ke dashboard.html
-        openAdminLoginBtn.addEventListener('click', () => {
-            adminLoginError.classList.add('hidden');
-            adminPasswordInput.value = '';
-            adminLoginModal.classList.remove('hidden');
-            setTimeout(() => adminPasswordInput.focus(), 100);
-        });
-
-        closeAdminLoginBtn.addEventListener('click', () => {
-            adminLoginModal.classList.add('hidden');
-        });
-
-        adminLoginForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const savedPass = localStorage.getItem('portal_admin_password') || 'admin123';
-            if (adminPasswordInput.value === savedPass) {
-                sessionStorage.setItem('portal_admin_authenticated', 'true');
-                window.location.href = 'DASHBOARD_latihan.html';
-            } else {
-                adminLoginError.classList.remove('hidden');
+            // 1. Cuba tarik dari Google Sheet melalui Apps Script (jika URL wujud)
+            if (scriptUrl) {
+                try {
+                    const fetchUrl = scriptUrl + (scriptUrl.includes('?') ? '&' : '?') + 'action=getConfig&t=' + Date.now();
+                    const res = await fetch(fetchUrl);
+                    const data = await res.json();
+                    if (data.status === 'success' && Array.isArray(data.latihan)) {
+                        localStorage.setItem('portal_senarai_latihan', JSON.stringify(data.latihan));
+                        renderDropdownOptions(data.latihan);
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('Gagal tarik senarai latihan dari Google Sheet, menggunakan simpanan tempatan:', err);
+                }
             }
-        });
 
-        latihanSelect.addEventListener('change', (e) => {
-            const val = e.target.value;
-            if (val === 'CUSTOM' || val === '') {
-                latihanInput.value = '';
-                latihanInput.focus();
+            // 2. Fallback: Baca dari localStorage yang disimpan oleh Dashboard
+            const localData = JSON.parse(localStorage.getItem('portal_senarai_latihan') || '[]');
+            if (localData.length > 0) {
+                renderDropdownOptions(localData);
             } else {
-                latihanInput.value = val;
+                latihanSelect.innerHTML = '<option value="">-- Tiada senarai latihan (Pastikan URL Apps Script ditetapkan di Dashboard) --</option>';
             }
-        });
+        }
 
-        dokumenFileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
+        document.getElementById('refreshLatihanBtn').addEventListener('click', loadLatihanDropdown);
+
+        // Pratonton Fail Dipilih
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
             if (!file) {
-                resetFilePreview();
+                uploadPlaceholder.classList.remove('hidden');
+                fileSelectedPreview.classList.add('hidden');
                 return;
             }
-
-            const maxSizeMB = 10;
-            if (file.size > maxSizeMB * 1024 * 1024) {
-                showStatus('error', 'Saiz Fail Terlalu Besar', `Sila muat naik fail bersaiz kurang daripada ${maxSizeMB}MB.`);
-                dokumenFileInput.value = '';
-                resetFilePreview();
+            if (file.size > 10 * 1024 * 1024) {
+                showStatus('error', 'Saiz Fail Terlalu Besar', 'Sila pilih fail yang bersaiz kurang daripada 10MB.');
+                fileInput.value = '';
+                uploadPlaceholder.classList.remove('hidden');
+                fileSelectedPreview.classList.add('hidden');
                 return;
             }
-
             selectedFileName.textContent = file.name;
-            selectedFileSize.textContent = formatBytes(file.size);
+            selectedFileSize.textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
             uploadPlaceholder.classList.add('hidden');
             fileSelectedPreview.classList.remove('hidden');
-            hideStatus();
         });
 
-        function resetFilePreview() {
-            uploadPlaceholder.classList.remove('hidden');
-            fileSelectedPreview.classList.add('hidden');
-            selectedFileName.textContent = '';
-            selectedFileSize.textContent = '';
-        }
-
-        function formatBytes(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-        }
-
-        function readFileAsBase64(file) {
+        function fileToBase64(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(reader.result.split(',')[1]);
-                reader.onerror = (error) => reject(error);
+                reader.onerror = error => reject(error);
                 reader.readAsDataURL(file);
             });
         }
 
-        submissionForm.addEventListener('submit', async (e) => {
+        function showStatus(type, title, message) {
+            const box = document.getElementById('statusBox');
+            const icon = document.getElementById('statusIcon');
+            const titleEl = document.getElementById('statusTitle');
+            const msgEl = document.getElementById('statusMessage');
+
+            box.classList.remove('hidden', 'bg-green-100', 'border-green-700', 'text-green-950', 'bg-red-100', 'border-red-700', 'text-red-950');
+            if (type === 'success') {
+                box.classList.add('bg-green-100', 'border-green-700', 'text-green-950');
+                icon.innerHTML = '<i class="fa-solid fa-circle-check text-green-600"></i>';
+            } else {
+                box.classList.add('bg-red-100', 'border-red-700', 'text-red-950');
+                icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-600"></i>';
+            }
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideStatus() {
+            document.getElementById('statusBox').classList.add('hidden');
+        }
+
+        // Penghantaran Borang (FETCH METHOD POST, MODE NO-CORS)
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             hideStatus();
 
             const scriptUrl = getScriptUrl();
             if (!scriptUrl) {
-                showStatus(
-                    'error', 
-                    'Sistem Belum Dikonfigurasi', 
-                    'URL Web App Apps Script belum ditetapkan. Sila log masuk ke Dashboard Pensyarah untuk memasukkan URL tersebut.'
-                );
+                showStatus('error', 'Integrasi Belum Ditetapkan', 'URL Google Apps Script belum ditetapkan. Sila buka Dashboard Pensyarah (Tab 4) dan simpan URL Web App.');
                 return;
             }
 
-            const file = dokumenFileInput.files[0];
+            const file = fileInput.files[0];
             if (!file) {
-                showStatus('error', 'Dokumen Diperlukan', 'Sila pilih fail dokumen latihan untuk dimuat naik.');
+                showStatus('error', 'Dokumen Diperlukan', 'Sila pilih fail dokumen untuk dimuat naik sebelum menghantar.');
                 return;
             }
 
-            setLoadingState(true);
+            submitBtn.disabled = true;
+            submitBtnText.textContent = 'SEDANG MENGHANTAR DOKUMEN...';
 
             try {
-                const fileBase64 = await readFileAsBase64(file);
-
+                const base64Data = await fileToBase64(file);
                 const payload = {
-                    action: 'submitWork',
                     namaPelajar: document.getElementById('namaPelajar').value.trim().toUpperCase(),
                     noPendaftaran: document.getElementById('noPendaftaran').value.trim().toUpperCase(),
                     kelas: document.getElementById('kelas').value.trim().toUpperCase(),
                     latihan: latihanInput.value.trim(),
                     fileName: file.name,
                     mimeType: file.type || 'application/octet-stream',
-                    fileBase64: fileBase64
+                    fileBase64: base64Data
                 };
 
                 await fetch(scriptUrl, {
@@ -596,50 +592,57 @@
 
                 showStatus(
                     'success',
-                    'Penghantaran Berjaya!',
-                    `Terima kasih ${payload.namaPelajar}. Rekod dan dokumen "${file.name}" telah berjaya dihantar ke sistem.`
+                    'BERJAYA DIHANTAR!',
+                    `Terima kasih ${payload.namaPelajar}. Dokumen "${file.name}" bagi ${payload.latihan} telah berjaya direkodkan ke dalam sistem.`
                 );
 
-                submissionForm.reset();
-                resetFilePreview();
+                form.reset();
+                uploadPlaceholder.classList.remove('hidden');
+                fileSelectedPreview.classList.add('hidden');
+                loadLatihanDropdown();
 
             } catch (error) {
                 console.error('Ralat penghantaran:', error);
                 showStatus(
                     'error',
-                    'Ralat Penghantaran Berlaku',
-                    'Gagal menghantar dokumen ke pelayan. Sila semak sambungan internet anda. (' + error.message + ')'
+                    'RALAT PENGHANTARAN',
+                    'Gagal menghantar dokumen ke pelayan. Sila semak sambungan internet anda dan cuba lagi.'
                 );
             } finally {
-                setLoadingState(false);
+                submitBtn.disabled = false;
+                submitBtnText.textContent = 'HANTAR DOKUMEN SEKARANG';
             }
         });
 
-        function setLoadingState(isLoading) {
-            submitBtn.disabled = isLoading;
-            submitBtnText.innerHTML = isLoading 
-                ? '<i class="fa-solid fa-spinner fa-spin mr-2"></i> SEDANG MEMUAT NAIK...' 
-                : 'HANTAR DOKUMEN SEKARANG';
-        }
+        // Kawalan Modal Log Masuk Admin
+        const adminLoginModal = document.getElementById('adminLoginModal');
+        const adminLoginForm = document.getElementById('adminLoginForm');
+        const adminPasswordInput = document.getElementById('adminPasswordInput');
+        const adminLoginError = document.getElementById('adminLoginError');
 
-        function showStatus(type, title, message) {
-            statusBox.classList.remove('hidden', 'bg-green-100', 'border-green-700', 'text-green-950', 'bg-red-100', 'border-red-700', 'text-red-950');
-            if (type === 'success') {
-                statusBox.classList.add('bg-green-100', 'border-green-700', 'text-green-950');
-                statusIcon.innerHTML = '<i class="fa-solid fa-circle-check text-green-600"></i>';
+        document.getElementById('openAdminLoginBtn').addEventListener('click', () => {
+            adminLoginError.classList.add('hidden');
+            adminPasswordInput.value = '';
+            adminLoginModal.classList.remove('hidden');
+            adminPasswordInput.focus();
+        });
+
+        document.getElementById('closeAdminLoginBtn').addEventListener('click', () => {
+            adminLoginModal.classList.add('hidden');
+        });
+
+        adminLoginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const savedPass = localStorage.getItem('portal_admin_password') || 'admin123';
+            if (adminPasswordInput.value === savedPass) {
+                sessionStorage.setItem('portal_admin_authenticated', 'true');
+                window.location.href = DASHBOARD_URL;
             } else {
-                statusBox.classList.add('bg-red-100', 'border-red-700', 'text-red-950');
-                statusIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-600"></i>';
+                adminLoginError.classList.remove('hidden');
             }
-            statusTitle.textContent = title;
-            statusMessage.textContent = message;
-            statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
+        });
 
-        
-        function hideStatus() {
-            statusBox.classList.add('hidden');
-        }
+        window.addEventListener('DOMContentLoaded', loadLatihanDropdown);
     </script>
 </body>
 </html>
