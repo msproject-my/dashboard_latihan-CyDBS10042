@@ -1,673 +1,1203 @@
+```html
 <!DOCTYPE html>
 <html lang="ms">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal Penghantaran Latihan & Amali Pelajar</title>
+    <title>Dashboard Pengurusan Tugasan & Integrasi Google Form</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <style>
-        :root {
-            --purple-deep: #3B1261;
-            --purple-mid: #63209E;
-            --yellow-bright: #FFD400;
-            --yellow-gold: #F59E0B;
-            --sky-light: #BCE8FF;
-            --sky-mid: #7DD3FC;
-            --cream-card: #FFFDF5;
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Fredoka"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            purple: '#2E1065',
+                            purpleLight: '#5B21B6',
+                            yellow: '#FACC15',
+                            amber: '#F59E0B',
+                            green: '#15803D',
+                            sky: '#8AD6FF',
+                        }
+                    },
+                    boxShadow: {
+                        'comic': '0 6px 0 #2E1065',
+                        'comic-sm': '0 4px 0 #2E1065',
+                        'comic-green': '0 5px 0 #14532D',
+                    }
+                }
+            }
         }
+    </script>
 
+    <style>
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #9EE2FF;
+            background-color: #8AD6FF;
             background-image: 
-                radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.75) 0%, rgba(140, 217, 255, 0.3) 60%, rgba(92, 189, 245, 0.6) 100%),
-                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23ffffff' stroke-opacity='0.38' stroke-width='2.5'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23ffffff' stroke-opacity='0.22' stroke-width='1.5'/%3E%3C/svg%3E");
+                radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.5) 0%, transparent 70%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23ffffff' stroke-opacity='0.3' stroke-width='2'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23ffffff' stroke-opacity='0.3' stroke-width='2'/%3E%3C/svg%3E");
             min-height: 100vh;
             color: #1E1B4B;
-            overflow-x: hidden;
         }
 
-        .font-comic { font-family: 'Fredoka', sans-serif; }
+        .tilted-banner { transform: rotate(-1deg); }
+        .tilted-subbanner { transform: rotate(0.8deg); }
 
-        .title-3d-yellow {
-            color: #FFD700;
-            -webkit-text-stroke: 2.5px #38105C;
-            paint-order: stroke fill;
-            text-shadow: 0px 5px 0px #38105C, 0px 8px 15px rgba(56, 16, 92, 0.35);
-            letter-spacing: 0.03em;
+        .btn-push {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-push:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #2E1065;
         }
 
-        .title-3d-white {
-            color: #FFFFFF;
-            -webkit-text-stroke: 2.5px #38105C;
-            paint-order: stroke fill;
-            text-shadow: 0px 5px 0px #38105C, 0px 8px 15px rgba(56, 16, 92, 0.35);
-            letter-spacing: 0.03em;
-        }
-
-        .ribbon-banner {
-            background: linear-gradient(180deg, #FFE135 0%, #FACC15 100%);
-            border: 3px solid #38105C;
-            box-shadow: 0px 4px 0px #38105C;
-            position: relative;
-        }
-
-        .comic-card {
-            background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF4 100%);
-            border: 3.5px solid #38105C;
-            border-radius: 26px;
-            box-shadow: 0px 8px 0px #38105C, 0px 14px 25px rgba(30, 27, 75, 0.18);
-        }
-
-        .comic-card-green {
-            background-color: #FFFFFF;
-            border: 3px solid #15803D;
-            border-radius: 22px;
-            box-shadow: 0px 6px 0px #15803D;
-        }
-
-        .pill-header-purple {
-            background: linear-gradient(90deg, #4C1D95 0%, #7E22CE 50%, #4C1D95 100%);
-            border: 3px solid #38105C;
-            box-shadow: 0px 4px 0px #38105C;
-            color: #FFD700;
-            text-shadow: 1.5px 1.5px 0px #2E0B4E;
-        }
-
-        .pill-header-green {
-            background: linear-gradient(90deg, #166534 0%, #22C55E 50%, #166534 100%);
-            border: 3px solid #14532D;
-            box-shadow: 0px 4px 0px #14532D;
-            color: #FFD700;
-            text-shadow: 1.5px 1.5px 0px #052E16;
-        }
-
-        .comic-input {
-            background-color: #F8FAFC;
-            border: 2.5px solid #38105C;
-            border-radius: 14px;
-            box-shadow: inset 0px 2px 4px rgba(56, 16, 92, 0.08);
-            transition: all 0.2s ease;
-        }
-
-        .comic-input:focus {
-            outline: none;
-            background-color: #FFFFFF;
-            border-color: #7E22CE;
-            box-shadow: 0px 0px 0px 4px rgba(255, 212, 0, 0.55), 0px 3px 0px #38105C;
-            transform: translateY(-1px);
-        }
-
-        .btn-comic-submit {
-            background: linear-gradient(180deg, #FFE033 0%, #F59E0B 100%);
-            border: 3.5px solid #38105C;
-            box-shadow: 0px 6px 0px #38105C;
-            color: #38105C;
-            transition: all 0.12s ease;
-        }
-
-        .btn-comic-submit:hover:not(:disabled) {
-            background: linear-gradient(180deg, #FFF066 0%, #FBBF24 100%);
-            transform: translateY(-2px);
-            box-shadow: 0px 8px 0px #38105C;
-        }
-
-        .btn-comic-submit:active:not(:disabled) {
-            transform: translateY(4px);
-            box-shadow: 0px 2px 0px #38105C;
-        }
-
-        .btn-comic-submit:disabled {
-            opacity: 0.7;
-            cursor: not-allowed;
-        }
-
-        @keyframes floatSlow {
-            0%, 100% { transform: translateY(0px) rotate(0deg); }
-            50% { transform: translateY(-8px) rotate(4deg); }
-        }
-        .animate-float { animation: floatSlow 4.5s ease-in-out infinite; }
-        .animate-float-delay { animation: floatSlow 5.5s ease-in-out 1.5s infinite; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.4); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #5B21B6; border-radius: 10px; }
     </style>
 </head>
-<body class="py-6 px-3 sm:px-6 lg:px-8 relative">
+<body class="flex flex-col justify-between selection:bg-brand-yellow selection:text-brand-purple">
 
-    <!-- Dekorasi Ikon Sains Terapung -->
-    <div class="hidden md:block fixed top-8 left-8 pointer-events-none opacity-85 animate-float z-0">
-        <svg width="95" height="95" viewBox="0 0 100 100" fill="none">
-            <circle cx="50" cy="50" r="18" fill="#94A3B8" stroke="#38105C" stroke-width="4"/>
-            <circle cx="50" cy="50" r="7" fill="#BCE8FF" stroke="#38105C" stroke-width="3"/>
-            <path d="M50 18V26M50 74V82M18 50H26M74 50H82M27 27L33 33M67 67L73 73M73 27L67 33M33 67L27 73" stroke="#38105C" stroke-width="7" stroke-linecap="round"/>
-        </svg>
+    <!-- Notifikasi Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Dekorasi Sudut Atas -->
+    <div class="fixed top-4 left-4 text-brand-purple/60 hidden lg:block pointer-events-none animate-spin" style="animation-duration: 30s;">
+        <i class="fa-solid fa-gear text-4xl"></i>
+    </div>
+    <div class="fixed top-4 right-4 text-brand-purple/60 hidden lg:block pointer-events-none">
+        <i class="fa-solid fa-flask text-4xl"></i>
     </div>
 
-    <div class="hidden md:block fixed top-10 right-8 pointer-events-none opacity-90 animate-float-delay z-0">
-        <svg width="90" height="90" viewBox="0 0 100 100" fill="none">
-            <path d="M38 15H62M42 15V35L20 75C18 79 21 85 26 85H74C79 85 82 79 80 75L58 35V15" fill="#E0F2FE" stroke="#38105C" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M27 62H73L80 75C82 79 79 85 74 85H26C21 85 18 79 20 75L27 62Z" fill="#0EA5E9" stroke="#38105C" stroke-width="3.5"/>
-            <circle cx="45" cy="72" r="3" fill="#FFFFFF"/>
-            <circle cx="58" cy="68" r="2.5" fill="#FFFFFF"/>
-        </svg>
-    </div>
-
-    <div class="max-w-5xl mx-auto relative z-10">
-        
-        <!-- BAR ATAS: AKSES ADMIN KE DASHBOARD_latihan.html -->
-        <div class="flex justify-end mb-3">
-            <button type="button" id="openAdminLoginBtn"
-                class="bg-[#38105C] hover:bg-purple-900 text-yellow-300 font-comic text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2.5 border-white shadow-[0_4px_0_#38105C] flex items-center gap-2 transition active:translate-y-0.5 cursor-pointer">
-                <i class="fa-solid fa-user-shield"></i>
-                <span>Dashboard Pensyarah</span>
+    <!-- BAR NAVIGASI ATAS -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 z-20">
+        <!-- Pautan Terus ke Google Form Asal & Google Sheet -->
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="https://forms.gle/FkwpUsXamYCWCrZA8" target="_blank" rel="noopener noreferrer" 
+               class="inline-flex items-center gap-2 bg-white hover:bg-yellow-50 text-brand-purple font-extrabold text-xs sm:text-sm px-4 py-2 rounded-full border-2 border-brand-purple shadow-comic-sm btn-push">
+                <i class="fa-brands fa-google text-blue-600"></i>
+                <span>Buka Google Form</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-70"></i>
+            </a>
+            <button onclick="openGoogleSheetDirectly()" 
+                    class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-full border-2 border-brand-purple shadow-comic-sm btn-push" title="Buka Google Sheet Respons asal">
+                <i class="fa-solid fa-table text-yellow-300"></i>
+                <span>Buka Google Sheet</span>
+            </button>
+            <button onclick="copyFormLink()" 
+                    class="inline-flex items-center gap-1.5 bg-brand-purple text-white hover:bg-brand-purpleLight font-bold text-xs sm:text-sm px-3.5 py-2 rounded-full border-2 border-brand-purple shadow-comic-sm btn-push" title="Salin Pautan Google Form untuk dikongsi kepada pelajar">
+                <i class="fa-regular fa-copy text-brand-yellow"></i>
+                <span class="hidden md:inline">Salin Link</span>
             </button>
         </div>
 
-        <!-- BAHAGIAN HEADER -->
-        <header class="text-center mb-8">
-            <div class="inline-block relative">
-                <div class="bg-[#38105C] px-5 py-3 sm:px-8 sm:py-4 rounded-3xl border-4 border-[#38105C] shadow-xl transform -rotate-1">
-                    <h1 class="font-comic text-2xl sm:text-4xl md:text-5xl font-bold uppercase leading-tight title-3d-yellow">
-                        PORTAL PENGHANTARAN
-                    </h1>
-                    <h2 class="font-comic text-xl sm:text-3xl md:text-4xl font-bold uppercase leading-tight title-3d-white mt-1">
-                        TUGASAN &amp; LAPORAN PELAJAR
-                    </h2>
-                </div>
-                
-                <div class="ribbon-banner inline-block px-5 py-1.5 rounded-full -mt-3 transform rotate-1">
-                    <p class="font-comic text-xs sm:text-sm md:text-base font-bold text-[#38105C] uppercase tracking-wider">
-                        <i class="fa-solid fa-flask-vial mr-1.5"></i> Sistem Rekod &amp; Muat Naik Dokumen Latihan Digital
-                    </p>
-                </div>
+        <!-- Status Sambungan Google Sheet / Apps Script -->
+        <div class="flex items-center gap-2">
+            <div id="sync-status-badge" class="inline-flex items-center gap-2 bg-white/95 px-3.5 py-1.5 rounded-full border-2 border-brand-purple text-xs font-extrabold text-brand-purple shadow-comic-sm">
+                <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span id="sync-status-text">Mod Demo (Belum Sambung API)</span>
             </div>
-        </header>
+            <button onclick="openIntegrationModal()" 
+                    class="inline-flex items-center gap-2 bg-gradient-to-b from-brand-yellow to-brand-amber text-brand-purple font-extrabold text-xs sm:text-sm px-4 py-2 rounded-full border-2 border-brand-purple shadow-comic-sm btn-push">
+                <i class="fa-solid fa-plug"></i>
+                <span>Sambung Google Form</span>
+            </button>
+        </div>
+    </header>
 
-        <!-- GRID UTAMA -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
-            <!-- KOLUM KIRI: Panduan Penghantaran -->
-            <div class="lg:col-span-5 space-y-5">
-                <div class="comic-card-green p-5 relative pt-7 mt-3">
-                    <div class="pill-header-green inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-comic text-sm sm:text-base font-bold uppercase tracking-wide absolute -top-5 left-5">
-                        <span class="bg-white text-green-700 w-6 h-6 rounded-full flex items-center justify-center text-xs border-2 border-green-900">
-                            <i class="fa-solid fa-bullseye"></i>
-                        </span>
-                        PANDUAN PENGHANTARAN
-                    </div>
+    <!-- TAJUK UTAMA DASHBOARD -->
+    <section class="w-full max-w-4xl mx-auto px-4 mt-2 mb-6 text-center relative z-10">
+        <div class="inline-block bg-brand-purple text-white px-6 sm:px-10 py-4 rounded-3xl border-4 border-brand-purple shadow-xl tilted-banner">
+            <h1 class="font-display text-2xl sm:text-4xl tracking-wide text-brand-yellow drop-shadow-[0_3px_0_rgba(0,0,0,0.5)] leading-tight uppercase">
+                DASHBOARD PENGURUSAN TUGASAN
+            </h1>
+            <p class="font-display text-base sm:text-xl text-white tracking-wider uppercase mt-0.5">
+                SEMAKAN DOKUMEN PELAJAR & KAWALAN GOOGLE FORM
+            </p>
+        </div>
+        
+        <div class="-mt-3 relative z-20">
+            <div class="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-300 via-brand-yellow to-amber-400 text-brand-purple font-extrabold text-xs sm:text-sm px-5 py-1.5 rounded-full border-[3px] border-brand-purple shadow-comic-sm tilted-subbanner">
+                <i class="fa-solid fa-database text-brand-purpleLight"></i>
+                <span>INTEGRASI DATA LIVE • PENGHANTARAN LATIHAN</span>
+            </div>
+        </div>
+    </section>
 
-                    <ul class="space-y-3 mt-2 text-sm font-semibold text-slate-800">
-                        <li class="flex items-start gap-3">
-                            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-green-500 text-white font-comic font-bold text-xs flex items-center justify-center border-2 border-green-900 shadow-sm mt-0.5">1</span>
-                            <span>Pastikan <strong>Nama Penuh</strong> dan <strong>No. Pendaftaran</strong> diisi dengan tepat mengikut rekod rasmi.</span>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-green-500 text-white font-comic font-bold text-xs flex items-center justify-center border-2 border-green-900 shadow-sm mt-0.5">2</span>
-                            <span>Pilih <strong>Kelas</strong> dan tajuk <strong>Latihan / Amali</strong> yang telah anda selesaikan.</span>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-green-500 text-white font-comic font-bold text-xs flex items-center justify-center border-2 border-green-900 shadow-sm mt-0.5">3</span>
-                            <span>Muat naik dokumen dalam format <strong>PDF, Word (.doc/.docx), atau Gambar (JPG/PNG)</strong> (Maksimum 10MB).</span>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-green-500 text-white font-comic font-bold text-xs flex items-center justify-center border-2 border-green-900 shadow-sm mt-0.5">4</span>
-                            <span>Tunggu sehingga notifikasi <strong>"Berjaya Dihantar"</strong> dipaparkan di skrin sebelum menutup halaman.</span>
-                        </li>
-                    </ul>
+    <!-- KANDUNGAN UTAMA DASHBOARD -->
+    <main class="w-full max-w-6xl mx-auto px-4 pb-10 flex-grow space-y-6">
+        
+        <!-- BARIS 1: KAD STATISTIK RINGKAS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border-[3px] border-brand-purple shadow-comic-sm p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-purple-100 text-brand-purple flex items-center justify-center text-xl border-2 border-brand-purple">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-extrabold text-slate-500 uppercase">Senarai Latihan Aktif</p>
+                    <p id="stat-exercises" class="text-2xl font-display text-brand-purple">0</p>
                 </div>
             </div>
 
-            <!-- KOLUM KANAN: BORANG UTAMA PENGHANTARAN PELAJAR -->
-            <div class="lg:col-span-7">
-                <div class="comic-card p-6 sm:p-8 relative pt-8 mt-3 lg:mt-0">
-                    <div class="pill-header-purple inline-flex items-center gap-2.5 px-5 py-2 rounded-full font-comic text-base sm:text-lg font-bold uppercase tracking-wide absolute -top-5 left-6">
-                        <span class="bg-yellow-400 text-[#38105C] w-7 h-7 rounded-full flex items-center justify-center text-sm border-2 border-[#38105C]">
-                            <i class="fa-solid fa-file-arrow-up"></i>
-                        </span>
-                        BORANG REKOD &amp; MUAT NAIK DOKUMEN
-                    </div>
+            <div class="bg-white rounded-2xl border-[3px] border-brand-purple shadow-comic-sm p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-xl border-2 border-brand-purple">
+                    <i class="fa-solid fa-file-import"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-extrabold text-slate-500 uppercase">Jumlah Hantaran G-Form</p>
+                    <p id="stat-total" class="text-2xl font-display text-brand-purple">0</p>
+                </div>
+            </div>
 
-                    <!-- Kotak Mesej Status -->
-                    <div id="statusBox" class="hidden mb-5 p-4 rounded-2xl border-3 font-bold text-sm flex items-start gap-3 transition-all">
-                        <div id="statusIcon" class="text-xl mt-0.5"></div>
-                        <div class="flex-1">
-                            <h4 id="statusTitle" class="font-comic text-base uppercase"></h4>
-                            <p id="statusMessage" class="font-semibold text-xs sm:text-sm mt-0.5"></p>
-                        </div>
-                        <button type="button" onclick="hideStatus()" class="text-current opacity-70 hover:opacity-100 cursor-pointer">
-                            <i class="fa-solid fa-xmark text-lg"></i>
-                        </button>
-                    </div>
+            <div class="bg-white rounded-2xl border-[3px] border-brand-purple shadow-comic-sm p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl border-2 border-brand-purple">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-extrabold text-slate-500 uppercase">Telah Disemak</p>
+                    <p id="stat-verified" class="text-2xl font-display text-emerald-700">0</p>
+                </div>
+            </div>
 
-                    <form id="submissionForm" class="space-y-4 mt-2">
-                        
-                        <!-- 1. Nama Pelajar -->
-                        <div>
-                            <label for="namaPelajar" class="block font-comic text-sm sm:text-base font-bold text-[#38105C] mb-1">
-                                <i class="fa-solid fa-user-graduate text-purple-700 mr-1.5"></i> Nama Penuh Pelajar <span class="text-red-600">*</span>
-                            </label>
-                            <input type="text" id="namaPelajar" name="namaPelajar" required
-                                placeholder="Contoh: AHMAD DANIEL BIN MOHD SAIFUL"
-                                class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900 uppercase placeholder:normal-case placeholder:font-medium">
-                        </div>
-
-                        <!-- Grid 2 Kolum: No Pendaftaran & Kelas -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label for="noPendaftaran" class="block font-comic text-sm sm:text-base font-bold text-[#38105C] mb-1">
-                                    <i class="fa-solid fa-id-card text-purple-700 mr-1.5"></i> No. Pendaftaran <span class="text-red-600">*</span>
-                                </label>
-                                <input type="text" id="noPendaftaran" name="noPendaftaran" required
-                                    placeholder="Contoh: 10DEM24F1025"
-                                    class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900 uppercase placeholder:normal-case placeholder:font-medium">
-                            </div>
-
-                            <div>
-                                <label for="kelas" class="block font-comic text-sm sm:text-base font-bold text-[#38105C] mb-1">
-                                    <i class="fa-solid fa-chalkboard-user text-purple-700 mr-1.5"></i> Kelas / Seksyen <span class="text-xs font-semibold text-slate-500">(Pilihan)</span>
-                                </label>
-                                <input type="text" id="kelas" name="kelas"
-                                    placeholder="Contoh: DEM 2A / 5 SAINS 1"
-                                    class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900 uppercase placeholder:normal-case placeholder:font-medium">
-                            </div>
-                        </div>
-
-                        <!-- 4. Latihan Yang Dibuat (Auto-Link dari DASHBOARD_latihan.html & Google Sheet) -->
-                        <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <label for="latihan" class="block font-comic text-sm sm:text-base font-bold text-[#38105C]">
-                                    <i class="fa-solid fa-book-open-reader text-purple-700 mr-1.5"></i> Latihan / Amali Yang Dibuat <span class="text-red-600">*</span>
-                                </label>
-                                <button type="button" id="refreshLatihanBtn" class="text-xs font-bold text-purple-700 hover:text-purple-900 underline cursor-pointer">
-                                    <i class="fa-solid fa-rotate"></i> Muat Semula Senarai
-                                </button>
-                            </div>
-                            <div class="relative">
-                                <select id="latihanSelect" class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900 mb-2 bg-amber-50/70">
-                                    <option value="">-- Memuatkan Senarai Latihan Aktif... --</option>
-                                </select>
-                                <input type="text" id="latihan" name="latihan" required
-                                    placeholder="Pilih dari senarai di atas atau taip tajuk latihan di sini..."
-                                    class="comic-input w-full px-4 py-3 text-sm font-bold text-slate-900">
-                            </div>
-                        </div>
-
-                        <!-- 5. Muat Naik Dokumen -->
-                        <div>
-                            <label class="block font-comic text-sm sm:text-base font-bold text-[#38105C] mb-1.5">
-                                <i class="fa-solid fa-cloud-arrow-up text-purple-700 mr-1.5"></i> Muat Naik Dokumen Jawapan <span class="text-red-600">*</span>
-                            </label>
-                            
-                            <div id="dropZone" class="relative border-3 border-dashed border-[#38105C] bg-sky-50/80 hover:bg-yellow-50/90 rounded-2xl p-5 text-center cursor-pointer transition-all group">
-                                <input type="file" id="dokumenFile" name="dokumenFile" required
-                                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.ppt,.pptx"
-                                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-                                
-                                <div id="uploadPlaceholder" class="space-y-2 pointer-events-none">
-                                    <div class="w-14 h-14 mx-auto bg-yellow-400 rounded-2xl border-3 border-[#38105C] shadow-[0_4px_0_#38105C] flex items-center justify-center text-[#38105C] text-2xl group-hover:scale-110 transition-transform">
-                                        <i class="fa-solid fa-file-circle-plus"></i>
-                                    </div>
-                                    <p class="font-comic text-base font-bold text-[#38105C]">
-                                        Klik untuk pilih fail atau seret dokumen ke sini
-                                    </p>
-                                    <p class="text-xs font-semibold text-slate-600">
-                                        Sokongan: PDF, DOCX, PPTX, XLSX, JPG, PNG (Maksimum 10MB)
-                                    </p>
-                                </div>
-
-                                <div id="fileSelectedPreview" class="hidden pointer-events-none">
-                                    <div class="inline-flex items-center gap-3 bg-white border-2.5 border-[#38105C] rounded-xl px-4 py-2.5 shadow-[0_3px_0_#38105C]">
-                                        <i class="fa-solid fa-file-check text-green-600 text-2xl"></i>
-                                        <div class="text-left">
-                                            <p id="selectedFileName" class="font-bold text-sm text-[#38105C] break-all"></p>
-                                            <p id="selectedFileSize" class="text-xs font-semibold text-slate-500"></p>
-                                        </div>
-                                    </div>
-                                    <p class="text-xs font-bold text-purple-700 mt-2">Klik semula kotak ini jika ingin menukar fail</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Butang Hantar -->
-                        <div class="pt-3">
-                            <button type="submit" id="submitBtn" class="btn-comic-submit w-full py-3.5 px-6 rounded-2xl font-comic text-lg sm:text-xl font-bold uppercase tracking-wide flex items-center justify-center gap-3 cursor-pointer">
-                                <i class="fa-solid fa-paper-plane"></i>
-                                <span id="submitBtnText">HANTAR DOKUMEN SEKARANG</span>
-                            </button>
-                        </div>
-
-                    </form>
+            <div class="bg-white rounded-2xl border-[3px] border-brand-purple shadow-comic-sm p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl border-2 border-brand-purple">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-extrabold text-slate-500 uppercase">Belum Disemak</p>
+                    <p id="stat-pending" class="text-2xl font-display text-amber-600">0</p>
                 </div>
             </div>
         </div>
 
-        <!-- FOOTER -->
-        <footer class="mt-10 text-center">
-            <div class="inline-flex items-center justify-center gap-3 bg-[#38105C] text-white font-comic text-xs sm:text-sm font-bold px-8 py-2.5 rounded-full border-3 border-white shadow-lg tracking-wider uppercase">
-                <i class="fa-solid fa-atom text-yellow-400"></i>
-                <span>SISTEM PENGHANTARAN TUGASAN PELAJAR &bull; INTEGRASI GOOGLE DRIVE &amp; SHEETS</span>
-                <i class="fa-solid fa-check-double text-green-400"></i>
-            </div>
-        </footer>
-    </div>
-
-    <!-- MODAL LOG MASUK ADMIN (AKSES KE DASHBOARD_latihan.html) -->
-    <div id="adminLoginModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="comic-card w-full max-w-md overflow-hidden">
-            <div class="bg-[#38105C] text-white px-6 py-4 flex items-center justify-between border-b-4 border-yellow-400">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-lock text-yellow-400 text-lg"></i>
-                    <h3 class="font-comic text-lg font-bold text-yellow-300">AKSES ADMIN / PENSYARAH</h3>
+        <!-- BARIS 2: PANEL KIRI (TETAPAN LATIHAN) & PANEL KANAN (REKOD DOKUMEN PELAJAR) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- PANEL KIRI: KAWALAN SENARAI TUGASAN / LATIHAN (4 Kolum) -->
+            <div class="lg:col-span-4 relative mt-3">
+                <div class="absolute -top-4 left-5 z-10 bg-brand-green text-white font-extrabold text-xs px-4 py-1.5 rounded-full border-[3px] border-brand-purple shadow-comic-sm flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-yellow-300"></i>
+                    <span>TETAPAN NAMA LATIHAN</span>
                 </div>
-                <button type="button" id="closeAdminLoginBtn" class="text-white hover:text-yellow-300 text-2xl leading-none cursor-pointer">
-                    <i class="fa-solid fa-circle-xmark"></i>
+
+                <div class="bg-white rounded-3xl border-4 border-brand-purple shadow-comic p-5 pt-8 space-y-4">
+                    <p class="text-xs text-slate-600 leading-relaxed font-medium">
+                        Urus senarai nama latihan di sini. Klik <strong>Kemaskini Senarai ke Google Form</strong> untuk menyelaraskan pilihan soalan <code class="bg-purple-100 px-1 rounded font-bold text-brand-purple">TUGASAN</code> dalam borang pelajar.
+                    </p>
+
+                    <!-- Tambah Latihan Baru -->
+                    <form onsubmit="handleAddExercise(event)" class="flex gap-2">
+                        <input type="text" id="new-exercise-input" required placeholder="Contoh: Amali 3 - Litar Kawalan"
+                               class="flex-grow px-3.5 py-2 rounded-xl border-2 border-brand-purple/40 focus:border-brand-purple outline-none text-xs sm:text-sm font-bold">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-brand-purple hover:bg-brand-purpleLight text-white font-bold text-xs sm:text-sm border-2 border-brand-purple shadow-comic-sm btn-push flex items-center gap-1 flex-shrink-0">
+                            <i class="fa-solid fa-plus"></i> Tambah
+                        </button>
+                    </form>
+
+                    <!-- Senarai Latihan Sedia Ada -->
+                    <div class="border-t-2 border-slate-100 pt-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-extrabold text-brand-purple uppercase">Senarai Latihan Aktif:</span>
+                            <span id="exercise-count-badge" class="text-[11px] font-bold bg-purple-100 text-brand-purple px-2 py-0.5 rounded-full">0 item</span>
+                        </div>
+                        <div id="exercise-list-container" class="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+                            <!-- Diisi oleh JS -->
+                        </div>
+                    </div>
+
+                    <!-- Butang Sync Terus ke Google Form -->
+                    <div class="pt-2 border-t-2 border-slate-100">
+                        <button onclick="pushExercisesToGoogleForm()" id="btn-push-gform"
+                                class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-brand-yellow to-brand-amber hover:from-yellow-300 hover:to-amber-400 text-brand-purple font-extrabold text-xs sm:text-sm border-[3px] border-brand-purple shadow-comic-sm btn-push flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Kemaskini Senarai ke Google Form</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL KANAN: JADUAL DOKUMEN DIHANTAR PELAJAR DARI GOOGLE FORM (8 Kolum) -->
+            <div class="lg:col-span-8 relative mt-3">
+                <div class="absolute -top-4 left-5 z-10 bg-brand-purpleLight text-white font-extrabold text-xs px-4 py-1.5 rounded-full border-[3px] border-brand-purple shadow-comic-sm flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open text-brand-yellow"></i>
+                    <span>DOKUMEN DIHANTAR PELAJAR (GOOGLE FORM)</span>
+                </div>
+
+                <div class="bg-white rounded-3xl border-4 border-brand-purple shadow-comic p-5 pt-8">
+                    
+                    <!-- Bar Kawalan Atas: Tapis Latihan, Carian & Refresh Data G-Form -->
+                    <div class="flex flex-col md:flex-row gap-3 mb-4">
+                        <div class="flex-grow">
+                            <label class="block text-[11px] font-extrabold text-brand-purple uppercase mb-1">Tapis Mengikut Latihan:</label>
+                            <select id="filter-exercise" onchange="renderTable()" 
+                                    class="w-full px-3 py-2 rounded-xl border-2 border-brand-purple/30 focus:border-brand-purple outline-none text-xs sm:text-sm font-bold text-brand-purple bg-purple-50/50">
+                                <option value="ALL">-- Semua Latihan / Tugasan --</option>
+                            </select>
+                        </div>
+
+                        <div class="md:w-48">
+                            <label class="block text-[11px] font-extrabold text-brand-purple uppercase mb-1">Cari Pelajar / No. Daftar:</label>
+                            <div class="relative">
+                                <input type="text" id="search-input" onkeyup="renderTable()" placeholder="Nama / No. Matriks..."
+                                       class="w-full pl-8 pr-3 py-2 rounded-xl border-2 border-brand-purple/30 focus:border-brand-purple outline-none text-xs sm:text-sm font-semibold">
+                                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-3"></i>
+                            </div>
+                        </div>
+
+                        <div class="flex items-end gap-2 flex-wrap">
+                            <button onclick="openAddStudentModal()"
+                                    class="px-3 py-2 rounded-xl bg-brand-purple hover:bg-brand-purpleLight text-white font-extrabold text-xs sm:text-sm border-2 border-brand-purple shadow-comic-sm btn-push flex items-center gap-1.5 h-[38px]" title="Tambah rekod pelajar secara manual">
+                                <i class="fa-solid fa-user-plus text-brand-yellow"></i>
+                                <span>Tambah Pelajar</span>
+                            </button>
+                            <button onclick="fetchGoogleFormResponses(true)" id="btn-refresh-data"
+                                    class="px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-brand-purple font-extrabold text-xs sm:text-sm border-2 border-brand-purple shadow-comic-sm btn-push flex items-center gap-1.5 h-[38px]" title="Tarik data terkini daripada Google Form">
+                                <i id="refresh-icon" class="fa-solid fa-arrows-rotate"></i>
+                                <span>Tarik Data</span>
+                            </button>
+                            <button onclick="exportToCSV()"
+                                    class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-xs sm:text-sm border-2 border-brand-purple shadow-comic-sm btn-push flex items-center gap-1.5 h-[38px]" title="Muat turun laporan Excel/CSV">
+                                <i class="fa-solid fa-file-excel"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Info Baris & Penapis Status -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-slate-100 text-xs">
+                        <span id="table-summary" class="font-bold text-slate-500">Memaparkan 0 rekod</span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="setStatusFilter('ALL')" id="filter-btn-ALL" class="px-2.5 py-1 rounded-lg font-extrabold bg-brand-purple text-white">Semua</button>
+                            <button onclick="setStatusFilter('Belum Disemak')" id="filter-btn-PENDING" class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-600 hover:bg-amber-100">Belum Semak</button>
+                            <button onclick="setStatusFilter('Disemak')" id="filter-btn-VERIFIED" class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-600 hover:bg-emerald-100">Disemak</button>
+                        </div>
+                    </div>
+
+                    <!-- Jadual Responsif -->
+                    <div class="overflow-x-auto rounded-2xl border-2 border-brand-purple/20">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-brand-purple text-white text-[11px] sm:text-xs uppercase">
+                                    <th class="py-3 px-3.5 font-bold">Nama & No. Daftar</th>
+                                    <th class="py-3 px-3.5 font-bold">Kelas</th>
+                                    <th class="py-3 px-3.5 font-bold">Tugasan / Latihan</th>
+                                    <th class="py-3 px-3.5 font-bold">Dokumen (Drive)</th>
+                                    <th class="py-3 px-3.5 font-bold text-center">Status</th>
+                                    <th class="py-3 px-3.5 font-bold text-right">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="submissions-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+                                <!-- Diisi oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full px-4 pb-6 text-center z-10">
+        <div class="inline-flex flex-wrap items-center justify-center gap-2 bg-brand-purple text-white px-6 py-2.5 rounded-full border-2 border-brand-purple shadow-comic-sm text-[11px] sm:text-xs font-extrabold tracking-wide">
+            <i class="fa-solid fa-shield-halved text-brand-yellow"></i>
+            <span>DASHBOARD PENGURUSAN DOKUMEN PELAJAR • INTEGRASI GOOGLE FORMS & DRIVE</span>
+            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: KONFIGURASI INTEGRASI GOOGLE FORM & APPS SCRIPT              -->
+    <!-- ===================================================================== -->
+    <div id="integration-modal" class="fixed inset-0 bg-brand-purple/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-brand-purple shadow-2xl max-w-3xl w-full overflow-hidden">
+            <div class="bg-brand-purple text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-brands fa-google text-brand-yellow text-xl"></i>
+                    <h3 class="font-display text-lg sm:text-xl tracking-wide">Sambungan Live Google Form & Sheets</h3>
+                </div>
+                <button onclick="closeIntegrationModal()" class="text-white/80 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <form id="adminLoginForm" class="p-6 space-y-4">
-                <p class="text-xs font-semibold text-slate-600">
-                    Masukkan kata laluan pentadbir
-                </p>
-                <div>
-                    <label for="adminPasswordInput" class="block font-comic text-sm font-bold text-[#38105C] mb-1">
-                        Kata Laluan Pentadbir:
+            
+            <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto text-xs sm:text-sm">
+                
+                <!-- Bahagian A: Masukkan URL Web App Google Apps Script -->
+                <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4 space-y-3">
+                    <label class="block font-extrabold text-brand-purple text-sm">
+                        <i class="fa-solid fa-link text-sky-600 mr-1"></i> 1. Masukkan URL Web App Google Apps Script Anda:
                     </label>
-                    <input type="password" id="adminPasswordInput" 
-                        class="comic-input w-full px-4 py-2.5 text-sm font-bold text-slate-900">
-                    <p id="adminLoginError" class="hidden text-xs font-bold text-red-600 mt-1.5">
-                        <i class="fa-solid fa-circle-exclamation mr-1"></i> Kata laluan tidak tepat!
+                    <p class="text-xs text-slate-600">
+                        Tampal URL Web App daripada Google Apps Script untuk membolehkan dashboard ini <strong>menarik rekod pelajar sebenar</strong>, <strong>menambah/memadam rekod</strong>, dan <strong>mengemas kini senarai tugasan Google Form</strong>.
                     </p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="webapp-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                               class="flex-grow px-3.5 py-2.5 rounded-xl border-2 border-brand-purple outline-none text-xs font-mono bg-white">
+                        <button onclick="saveWebAppUrl()" class="px-5 py-2.5 rounded-xl bg-brand-yellow hover:bg-yellow-300 text-brand-purple font-extrabold text-xs border-2 border-brand-purple shadow-comic-sm btn-push whitespace-nowrap">
+                            Simpan & Sambung
+                        </button>
+                    </div>
                 </div>
-                <div class="flex gap-2 pt-2">
-                    <button type="submit" class="btn-comic-submit flex-1 py-2.5 px-4 rounded-xl font-comic text-sm font-bold uppercase cursor-pointer">
-                        <i class="fa-solid fa-right-to-bracket mr-1"></i> Buka Dashboard
+
+                <!-- Bahagian B: Kod Google Apps Script Lengkap -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-extrabold text-brand-purple text-sm">
+                            <i class="fa-solid fa-code text-brand-purpleLight mr-1"></i> 2. Kod Google Apps Script (Pasang di Google Sheet Respons Anda):
+                        </span>
+                        <button onclick="copyIntegrationScript()" class="px-3 py-1.5 rounded-lg bg-brand-purple text-white hover:bg-brand-purpleLight font-bold text-xs flex items-center gap-1.5">
+                            <i class="fa-regular fa-copy text-brand-yellow"></i> Salin Kod Script
+                        </button>
+                    </div>
+                    
+                    <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950 space-y-1">
+                        <p class="font-bold">Langkah Pemasangan (Hanya sekali sahaja):</p>
+                        <ol class="list-decimal list-inside space-y-0.5">
+                            <li>Buka Google Form anda (<code class="font-bold">PENGHANTARAN LATIHAN</code>) &rarr; tab <strong>Responses</strong> &rarr; klik ikon hijau <strong>View in Sheets</strong>.</li>
+                            <li>Di dalam Google Sheet tersebut, klik menu <strong>Extensions &rarr; Apps Script</strong>.</li>
+                            <li>Padam semua kod asal, tampal kod di bawah, dan tukar <code class="bg-amber-200 px-1 rounded font-bold">ID_GOOGLE_FORM_ANDA</code> kepada ID form anda (bahagian panjang dalam URL edit form).</li>
+                            <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), kemudian salin URL yang diberikan ke dalam kotak No. 1 di atas.</li>
+                        </ol>
+                    </div>
+
+                    <textarea id="integration-script-box" readonly rows="11" 
+                              class="w-full p-3.5 rounded-2xl bg-slate-900 text-emerald-400 font-mono text-[11px] leading-relaxed border-2 border-brand-purple focus:outline-none"></textarea>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-between items-center">
+                <button onclick="clearWebAppUrl()" class="text-xs font-bold text-rose-600 hover:underline">Putuskan Sambungan API</button>
+                <button onclick="closeIntegrationModal()" class="px-5 py-2 rounded-xl bg-brand-purple text-white font-bold text-xs sm:text-sm">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: TAMBAH REKOD PELAJAR MANUAL                                 -->
+    <!-- ===================================================================== -->
+    <div id="add-student-modal" class="fixed inset-0 bg-brand-purple/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-brand-purple shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="bg-brand-purple text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-display text-lg sm:text-xl flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-brand-yellow"></i> Tambah Rekod Pelajar
+                </h3>
+                <button onclick="closeAddStudentModal()" class="text-white/80 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="handleAddStudentSubmit(event)" class="p-6 space-y-3.5 text-xs sm:text-sm">
+                <div>
+                    <label class="block font-extrabold text-brand-purple mb-1">Nama Penuh Pelajar *</label>
+                    <input type="text" id="add-nama" required placeholder="Contoh: MUHAMMAD AMIRUL BIN HASSAN"
+                           class="w-full px-3.5 py-2 rounded-xl border-2 border-brand-purple/40 focus:border-brand-purple outline-none font-bold uppercase">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-extrabold text-brand-purple mb-1">No. Pendaftaran *</label>
+                        <input type="text" id="add-nodaftar" required placeholder="10DEM24F1099"
+                               class="w-full px-3.5 py-2 rounded-xl border-2 border-brand-purple/40 focus:border-brand-purple outline-none font-bold uppercase">
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-brand-purple mb-1">Kelas *</label>
+                        <input type="text" id="add-kelas" required placeholder="DEM 2A"
+                               class="w-full px-3.5 py-2 rounded-xl border-2 border-brand-purple/40 focus:border-brand-purple outline-none font-bold uppercase">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-extrabold text-brand-purple mb-1">Tugasan / Latihan *</label>
+                    <select id="add-tugasan" required class="w-full px-3.5 py-2 rounded-xl border-2 border-brand-purple/40 focus:border-brand-purple outline-none font-bold text-brand-purple bg-purple-50/40">
+                        <!-- Diisi oleh JS -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-extrabold text-brand-purple mb-1">Pautan Dokumen (Google Drive / URL - Pilihan)</label>
+                    <input type="url" id="add-fileurl" placeholder="https://drive.google.com/..."
+                           class="w-full px-3.5 py-2 rounded-xl border-2 border-brand-purple/40 focus:border-brand-purple outline-none text-xs">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeAddStudentModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-brand-yellow hover:bg-yellow-300 text-brand-purple font-extrabold border-2 border-brand-purple shadow-comic-sm btn-push">
+                        Simpan Rekod
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <script>
-        // =========================================================================
-        // KONFIGURASI URL WEB APP APPS SCRIPT & PAUTAN DASHBOARD
-        // =========================================================================
-        const DEFAULT_SCRIPT_URL = ""; 
-        const DASHBOARD_URL = "DASHBOARD_latihan.html";
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: EDIT NAMA LATIHAN                                            -->
+    <!-- ===================================================================== -->
+    <div id="edit-modal" class="fixed inset-0 bg-brand-purple/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-brand-purple shadow-2xl max-w-md w-full p-6 space-y-4">
+            <h3 class="font-display text-xl text-brand-purple flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-brand-purpleLight"></i> Kemaskini Nama Latihan
+            </h3>
+            <input type="hidden" id="edit-index">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Nama Latihan / Tugasan:</label>
+                <input type="text" id="edit-title-input" class="w-full px-4 py-2.5 rounded-xl border-2 border-brand-purple outline-none text-sm font-bold text-brand-purple">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm">Batal</button>
+                <button onclick="saveEditedExercise()" class="px-5 py-2 rounded-xl bg-brand-yellow hover:bg-yellow-300 text-brand-purple font-extrabold text-xs sm:text-sm border-2 border-brand-purple shadow-comic-sm btn-push">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
 
-        function getScriptUrl() {
-            const saved = (localStorage.getItem('student_portal_apps_script_url') || '').trim();
-            return saved || DEFAULT_SCRIPT_URL;
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: PENGESAHAN PADAM REKOD PELAJAR                               -->
+    <!-- ===================================================================== -->
+    <div id="delete-confirm-modal" class="fixed inset-0 bg-brand-purple/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-brand-purple shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 border-2 border-rose-300 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h3 class="font-display text-xl text-brand-purple">Padam Rekod Pelajar?</h3>
+                <p id="delete-confirm-text" class="text-xs sm:text-sm text-slate-600 mt-1">
+                    Adakah anda pasti mahu memadam rekod ini? Tindakan ini juga akan membuang baris pelajar dalam Google Sheet.
+                </p>
+            </div>
+            <input type="hidden" id="delete-target-id">
+            <div class="flex justify-center gap-3 pt-2">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm">Batal</button>
+                <button onclick="confirmDeleteStudent()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm border-2 border-brand-purple shadow-comic-sm btn-push">
+                    Ya, Padam
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIK JAVASCRIPT DASHBOARD & INTEGRASI GOOGLE FORM                    -->
+    <!-- ===================================================================== -->
+    <script>
+        const STORAGE_EXERCISES = 'gform_dash_exercises_v3';
+        const STORAGE_SUBMISSIONS = 'gform_dash_submissions_v3';
+        const STORAGE_API_URL = 'gform_dash_webapp_url_v3';
+        const STORAGE_SHEET_URL = 'gform_dash_sheet_url_v3';
+
+        const initialExercises = [
+            "Amali 1: Pengenalan Perkakasan & Keselamatan",
+            "Amali 2: Pemasangan Litar & Pengukuran",
+            "Latihan 1: Analisis Laporan Teknikal",
+            "Tugasan Projek: Dokumentasi Sistem"
+        ];
+
+        const sampleSubmissions = [
+            {
+                id: "ROW-2",
+                timestamp: "07/12/2026 09:15",
+                nama: "AHMAD DANIEL BIN MOHD SAIFUL",
+                noDaftar: "10DEM24F1025",
+                kelas: "DEM 2A",
+                tugasan: "Amali 1: Pengenalan Perkakasan & Keselamatan",
+                fileUrl: "https://drive.google.com/",
+                status: "Disemak"
+            },
+            {
+                id: "ROW-3",
+                timestamp: "07/12/2026 10:42",
+                nama: "NURUL AISYAH BINTI ZULKIFLI",
+                noDaftar: "10DEM24F1012",
+                kelas: "DEM 2A",
+                tugasan: "Amali 2: Pemasangan Litar & Pengukuran",
+                fileUrl: "https://drive.google.com/",
+                status: "Belum Disemak"
+            }
+        ];
+
+        let exercises = JSON.parse(localStorage.getItem(STORAGE_EXERCISES)) || [...initialExercises];
+        let submissions = JSON.parse(localStorage.getItem(STORAGE_SUBMISSIONS)) || [...sampleSubmissions];
+        let webAppUrl = localStorage.getItem(STORAGE_API_URL) || "";
+        let googleSheetUrl = localStorage.getItem(STORAGE_SHEET_URL) || "";
+        let currentStatusFilter = "ALL";
+
+        // KOD GOOGLE APPS SCRIPT LENGKAP (BACA, KEMASKINI FORM, TAMBAH PELAJAR, PADAM PELAJAR, STATUS)
+        const APPS_SCRIPT_TEMPLATE = `// KOD GOOGLE APPS SCRIPT 2-HALA UNTUK GOOGLE FORM & SHEET ANDA
+// 1. Gantikan ID di bawah dengan ID Google Form anda (lihat URL edit Google Form: /d/ID_FORM_DISINI/edit)
+var FORM_ID = "ID_GOOGLE_FORM_ANDA"; 
+
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheets()[0];
+  var data = sheet.getDataRange().getValues();
+  var headers = data[0];
+  var results = [];
+  
+  var statusColIndex = headers.indexOf("STATUS_SEMAKAN");
+  if (statusColIndex === -1) {
+    statusColIndex = headers.length;
+    sheet.getRange(1, statusColIndex + 1).setValue("STATUS_SEMAKAN");
+  }
+
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    if (!row[1]) continue;
+    results.push({
+      id: "ROW-" + (i + 1),
+      rowNumber: i + 1,
+      timestamp: row[0] ? Utilities.formatDate(new Date(row[0]), "Asia/Kuala_Lumpur", "dd/MM/yyyy HH:mm") : "-",
+      nama: String(row[1] || "").toUpperCase(),
+      noDaftar: String(row[2] || "").toUpperCase(),
+      kelas: String(row[3] || "-").toUpperCase(),
+      tugasan: String(row[4] || "-"),
+      fileUrl: String(row[5] || ""),
+      status: String(row[statusColIndex] || "Belum Disemak")
+    });
+  }
+  
+  var formExercises = [];
+  if (FORM_ID !== "ID_GOOGLE_FORM_ANDA") {
+    var form = FormApp.openById(FORM_ID);
+    var items = form.getItems();
+    for (var j = 0; j < items.length; j++) {
+      if (items[j].getTitle().toUpperCase().indexOf("TUGASAN") !== -1) {
+        if (items[j].getType() == FormApp.ItemType.LIST) {
+          formExercises = items[j].asListItem().getChoiceValues();
+        } else if (items[j].getType() == FormApp.ItemType.MULTIPLE_CHOICE) {
+          formExercises = items[j].asMultipleChoiceItem().getChoices().map(function(c){ return c.getValue(); });
+        }
+      }
+    }
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({
+    status: "success",
+    sheetUrl: ss.getUrl(),
+    submissions: results.reverse(),
+    formExercises: formExercises
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var payload = JSON.parse(e.postData.contents);
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  
+  // 1. Kemaskini senarai pilihan "TUGASAN" di dalam Google Form
+  if (payload.action === "UPDATE_FORM_EXERCISES") {
+    if (FORM_ID === "ID_GOOGLE_FORM_ANDA") {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Sila set FORM_ID dalam Apps Script." })).setMimeType(ContentService.MimeType.JSON);
+    }
+    var form = FormApp.openById(FORM_ID);
+    var items = form.getItems();
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].getTitle().toUpperCase().indexOf("TUGASAN") !== -1) {
+        if (items[i].getType() == FormApp.ItemType.LIST) {
+          items[i].asListItem().setChoiceValues(payload.exercises);
+        } else if (items[i].getType() == FormApp.ItemType.MULTIPLE_CHOICE) {
+          items[i].asMultipleChoiceItem().setChoiceValues(payload.exercises);
+        } else if (items[i].getType() == FormApp.ItemType.TEXT) {
+          items[i].setHelpText("Senarai Tugasan Aktif: " + payload.exercises.join(" | "));
+        }
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", message: "Google Form dikemaskini!" })).setMimeType(ContentService.MimeType.JSON);
+  }
+  
+  // 2. Kemaskini status semakan pelajar di dalam Google Sheet
+  if (payload.action === "UPDATE_STATUS") {
+    var headers = sheet.getDataRange().getValues()[0];
+    var statusColIndex = headers.indexOf("STATUS_SEMAKAN") + 1;
+    if (statusColIndex > 0 && payload.rowNumber) {
+      sheet.getRange(payload.rowNumber, statusColIndex).setValue(payload.newStatus);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 3. Tambah rekod pelajar baru secara manual ke Google Sheet
+  if (payload.action === "ADD_STUDENT") {
+    var headers = sheet.getDataRange().getValues()[0];
+    var statusColIndex = headers.indexOf("STATUS_SEMAKAN");
+    var newRow = [new Date(), payload.nama, payload.noDaftar, payload.kelas, payload.tugasan, payload.fileUrl || ""];
+    if (statusColIndex >= 5) {
+      newRow[statusColIndex] = "Belum Disemak";
+    }
+    sheet.appendRow(newRow);
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 4. Padam baris pelajar dari Google Sheet
+  if (payload.action === "DELETE_STUDENT") {
+    if (payload.rowNumber && payload.rowNumber > 1) {
+      sheet.deleteRow(payload.rowNumber);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+        window.onload = function() {
+            document.getElementById('integration-script-box').value = APPS_SCRIPT_TEMPLATE;
+            document.getElementById('webapp-url-input').value = webAppUrl;
+            updateConnectionBadge();
+            renderExerciseList();
+            populateFilterDropdown();
+            renderTable();
+            updateStats();
+
+            if (webAppUrl) {
+                fetchGoogleFormResponses(false);
+            }
+        };
+
+        function saveState() {
+            localStorage.setItem(STORAGE_EXERCISES, JSON.stringify(exercises));
+            localStorage.setItem(STORAGE_SUBMISSIONS, JSON.stringify(submissions));
         }
 
-        const form = document.getElementById('submissionForm');
-        const fileInput = document.getElementById('dokumenFile');
-        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
-        const fileSelectedPreview = document.getElementById('fileSelectedPreview');
-        const selectedFileName = document.getElementById('selectedFileName');
-        const selectedFileSize = document.getElementById('selectedFileSize');
-        const latihanSelect = document.getElementById('latihanSelect');
-        const latihanInput = document.getElementById('latihan');
-        const kelasInput = document.getElementById('kelas');
-        const submitBtn = document.getElementById('submitBtn');
-        const submitBtnText = document.getElementById('submitBtnText');
-
-        let cachedLatihanList = [];
-
-        // Pautkan dropdown terus ke input tajuk latihan
-        latihanSelect.addEventListener('change', () => {
-            if (latihanSelect.value) {
-                latihanInput.value = latihanSelect.value;
+        function openGoogleSheetDirectly() {
+            if (googleSheetUrl) {
+                window.open(googleSheetUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                showToast("Sila sambungkan URL Web App terlebih dahulu atau buka Google Sheet daripada tab Responses Google Form anda.", "info");
+                window.open("https://docs.google.com/spreadsheets/", '_blank', 'noopener,noreferrer');
             }
-        });
+        }
 
-        // Tapis semula pilihan dropdown jika pelajar menaip kelas
-        kelasInput.addEventListener('input', () => {
-            if (cachedLatihanList.length > 0) {
-                renderDropdownOptions(cachedLatihanList);
+        function updateConnectionBadge() {
+            const dot = document.getElementById('sync-dot');
+            const text = document.getElementById('sync-status-text');
+            if (webAppUrl) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                text.textContent = "Disambung ke Google Sheet Live";
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+                text.textContent = "Mod Demo (Belum Sambung API)";
             }
-        });
+        }
 
-        function renderDropdownOptions(latihanArray) {
-            cachedLatihanList = latihanArray;
-            const studentClass = (kelasInput.value || '').trim().toUpperCase();
+        function openIntegrationModal() {
+            const modal = document.getElementById('integration-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
 
-            // Ambil semua latihan yang berstatus "Aktif"
-            const activeItems = latihanArray.filter(item => !item.status || item.status === 'Aktif');
+        function closeIntegrationModal() {
+            const modal = document.getElementById('integration-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
 
-            // Susun supaya latihan yang sepadan dengan kelas pelajar berada di atas
-            activeItems.sort((a, b) => {
-                const kelasA = (a.kelas || 'Semua Kelas').trim().toUpperCase();
-                const kelasB = (b.kelas || 'Semua Kelas').trim().toUpperCase();
-                const matchA = studentClass && (kelasA.includes(studentClass) || studentClass.includes(kelasA)) ? 1 : 0;
-                const matchB = studentClass && (kelasB.includes(studentClass) || studentClass.includes(kelasB)) ? 1 : 0;
-                return matchB - matchA;
-            });
+        function saveWebAppUrl() {
+            const url = document.getElementById('webapp-url-input').value.trim();
+            if (!url || !url.startsWith("https://script.google.com/")) {
+                showToast("Sila masukkan URL Web App Google Apps Script yang sah!", "error");
+                return;
+            }
+            webAppUrl = url;
+            localStorage.setItem(STORAGE_API_URL, webAppUrl);
+            updateConnectionBadge();
+            closeIntegrationModal();
+            fetchGoogleFormResponses(true);
+        }
 
-            const previousSelection = latihanSelect.value;
-            latihanSelect.innerHTML = '';
+        function clearWebAppUrl() {
+            webAppUrl = "";
+            googleSheetUrl = "";
+            localStorage.removeItem(STORAGE_API_URL);
+            localStorage.removeItem(STORAGE_SHEET_URL);
+            document.getElementById('webapp-url-input').value = "";
+            updateConnectionBadge();
+            showToast("Sambungan API telah diputuskan.", "info");
+        }
 
-            if (activeItems.length === 0) {
-                latihanSelect.innerHTML = '<option value="">-- Tiada latihan aktif ditemui (Sila taip di bawah) --</option>';
+        async function fetchGoogleFormResponses(showFeedback = true) {
+            if (!webAppUrl) {
+                if (showFeedback) {
+                    showToast("Sila klik 'Sambung Google Form' di atas untuk memasukkan URL Apps Script anda.", "info");
+                    openIntegrationModal();
+                }
                 return;
             }
 
-            const defaultOpt = document.createElement('option');
-            defaultOpt.value = '';
-            defaultOpt.textContent = `-- Pilih Tajuk Latihan (${activeItems.length} Tugasan Aktif) --`;
-            latihanSelect.appendChild(defaultOpt);
+            const icon = document.getElementById('refresh-icon');
+            icon.classList.add('fa-spin');
 
-            activeItems.forEach(item => {
-                const opt = document.createElement('option');
-                opt.value = item.tajuk;
-                const targetKelas = (item.kelas || 'Semua Kelas').trim().toUpperCase();
-                const isClassMatch = studentClass && targetKelas !== 'SEMUA KELAS' && (targetKelas.includes(studentClass) || studentClass.includes(targetKelas));
-                
-                opt.textContent = item.kelas && item.kelas !== 'Semua Kelas'
-                    ? `${isClassMatch ? '⭐ ' : ''}${item.tajuk} [${item.kelas}]`
-                    : item.tajuk;
-                latihanSelect.appendChild(opt);
-            });
+            try {
+                const response = await fetch(webAppUrl);
+                const data = await response.json();
 
-            if (previousSelection && activeItems.some(i => i.tajuk === previousSelection)) {
-                latihanSelect.value = previousSelection;
+                if (data.status === "success") {
+                    submissions = data.submissions || [];
+                    if (data.sheetUrl) {
+                        googleSheetUrl = data.sheetUrl;
+                        localStorage.setItem(STORAGE_SHEET_URL, googleSheetUrl);
+                    }
+                    if (data.formExercises && data.formExercises.length > 0) {
+                        exercises = data.formExercises;
+                    }
+                    saveState();
+                    renderExerciseList();
+                    populateFilterDropdown();
+                    renderTable();
+                    updateStats();
+                    if (showFeedback) showToast(`Berjaya menarik ${submissions.length} rekod terkini daripada Google Sheet!`, "success");
+                } else {
+                    showToast("Ralat membaca data daripada Google Sheet.", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal berhubung dengan Google Script. Pastikan akses Web App ditetapkan kepada 'Anyone'.", "error");
+            } finally {
+                icon.classList.remove('fa-spin');
             }
         }
 
-        // Muat turun senarai latihan dari Google Sheet (GET) dengan fallback localStorage
-        async function loadLatihanDropdown() {
-            const scriptUrl = getScriptUrl();
-            latihanSelect.innerHTML = '<option value="">-- Memuatkan Senarai Latihan... --</option>';
+        async function pushExercisesToGoogleForm() {
+            if (!webAppUrl) {
+                showToast("Sila sambungkan URL Google Apps Script terlebih dahulu!", "info");
+                openIntegrationModal();
+                return;
+            }
 
-            // 1. Cuba tarik dari Google Sheet melalui Apps Script (jika URL wujud)
-            if (scriptUrl && scriptUrl.startsWith('https://script.google.com/')) {
+            const btn = document.getElementById('btn-push-gform');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Mengemas kini Google Form...</span>`;
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(webAppUrl, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: "UPDATE_FORM_EXERCISES",
+                        exercises: exercises
+                    })
+                });
+                const res = await response.json();
+                if (res.status === "success") {
+                    showToast("Senarai latihan dalam Google Form berjaya dikemas kini!", "success");
+                } else {
+                    showToast(res.message || "Gagal mengemas kini Google Form.", "error");
+                }
+            } catch (err) {
+                showToast("Permintaan dihantar. Sila semak Google Form anda.", "info");
+            } finally {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }
+        }
+
+        // TAMBAH REKOD PELAJAR MANUAL
+        function openAddStudentModal() {
+            const select = document.getElementById('add-tugasan');
+            select.innerHTML = '';
+            exercises.forEach(ex => {
+                const opt = document.createElement('option');
+                opt.value = ex;
+                opt.textContent = ex;
+                select.appendChild(opt);
+            });
+            const modal = document.getElementById('add-student-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddStudentModal() {
+            const modal = document.getElementById('add-student-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleAddStudentSubmit(e) {
+            e.preventDefault();
+            const nama = document.getElementById('add-nama').value.trim().toUpperCase();
+            const noDaftar = document.getElementById('add-nodaftar').value.trim().toUpperCase();
+            const kelas = document.getElementById('add-kelas').value.trim().toUpperCase();
+            const tugasan = document.getElementById('add-tugasan').value;
+            const fileUrl = document.getElementById('add-fileurl').value.trim();
+
+            const now = new Date();
+            const timestamp = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+            const newStudent = {
+                id: "MANUAL-" + Date.now(),
+                timestamp: timestamp,
+                nama: nama,
+                noDaftar: noDaftar,
+                kelas: kelas,
+                tugasan: tugasan,
+                fileUrl: fileUrl,
+                status: "Belum Disemak"
+            };
+
+            submissions.unshift(newStudent);
+            saveState();
+            renderExerciseList();
+            populateFilterDropdown();
+            renderTable();
+            updateStats();
+            closeAddStudentModal();
+            e.target.reset();
+            showToast(`Rekod ${nama} berjaya ditambah!`, "success");
+
+            if (webAppUrl) {
                 try {
-                    const fetchUrl = scriptUrl + (scriptUrl.includes('?') ? '&' : '?') + 'action=getConfig&t=' + Date.now();
-                    const res = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data && data.status === 'success' && Array.isArray(data.latihan)) {
-                            localStorage.setItem('portal_senarai_latihan', JSON.stringify(data.latihan));
-                            renderDropdownOptions(data.latihan);
-                            return;
-                        }
-                    }
+                    await fetch(webAppUrl, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            action: "ADD_STUDENT",
+                            nama: nama,
+                            noDaftar: noDaftar,
+                            kelas: kelas,
+                            tugasan: tugasan,
+                            fileUrl: fileUrl
+                        })
+                    });
+                    fetchGoogleFormResponses(false);
                 } catch (err) {
-                    console.warn('Gagal tarik senarai latihan dari Google Sheet, menggunakan simpanan tempatan:', err);
+                    console.error("Ralat hantar pelajar baru ke Sheet:", err);
                 }
             }
+        }
 
-            // 2. Fallback: Baca dari localStorage yang disimpan oleh DASHBOARD_latihan.html
-            let localData = [];
-            try {
-                localData = JSON.parse(localStorage.getItem('portal_senarai_latihan') || '[]');
-            } catch (e) {
-                localData = [];
-            }
+        // PADAM REKOD PELAJAR
+        function openDeleteModal(id) {
+            const sub = submissions.find(s => s.id === id);
+            if (!sub) return;
+            document.getElementById('delete-target-id').value = id;
+            document.getElementById('delete-confirm-text').innerHTML = `Adakah anda pasti mahu memadam rekod <strong>${sub.nama}</strong> (${sub.noDaftar})?`;
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
 
-            if (Array.isArray(localData) && localData.length > 0) {
-                renderDropdownOptions(localData);
-            } else {
-                latihanSelect.innerHTML = '<option value="">-- Tiada senarai latihan (Pastikan URL Apps Script ditetapkan di Dashboard) --</option>';
+        function closeDeleteModal() {
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function confirmDeleteStudent() {
+            const id = document.getElementById('delete-target-id').value;
+            const targetSub = submissions.find(s => s.id === id);
+            if (!targetSub) return;
+
+            submissions = submissions.filter(s => s.id !== id);
+            saveState();
+            renderExerciseList();
+            renderTable();
+            updateStats();
+            closeDeleteModal();
+            showToast(`Rekod ${targetSub.nama} telah dipadam.`, "info");
+
+            if (webAppUrl && targetSub.rowNumber) {
+                try {
+                    await fetch(webAppUrl, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            action: "DELETE_STUDENT",
+                            rowNumber: targetSub.rowNumber
+                        })
+                    });
+                    fetchGoogleFormResponses(false);
+                } catch (err) {
+                    console.error("Ralat padam baris dari Sheet:", err);
+                }
             }
         }
 
-        document.getElementById('refreshLatihanBtn').addEventListener('click', loadLatihanDropdown);
+        // PENGURUSAN SENARAI LATIHAN
+        function renderExerciseList() {
+            const container = document.getElementById('exercise-list-container');
+            document.getElementById('exercise-count-badge').textContent = `${exercises.length} item`;
+            container.innerHTML = '';
 
-        // Auto-segerak jika pensyarah mengemas kini latihan dalam tab Dashboard yang lain
-        window.addEventListener('storage', (event) => {
-            if (event.key === 'portal_senarai_latihan' || event.key === 'student_portal_apps_script_url') {
-                loadLatihanDropdown();
-            }
-        });
-        window.addEventListener('focus', loadLatihanDropdown);
-
-        // Pratonton Fail Dipilih
-        fileInput.addEventListener('change', () => {
-            const file = fileInput.files[0];
-            if (!file) {
-                uploadPlaceholder.classList.remove('hidden');
-                fileSelectedPreview.classList.add('hidden');
+            if (exercises.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Tiada latihan ditetapkan.</p>';
                 return;
             }
-            if (file.size > 10 * 1024 * 1024) {
-                showStatus('error', 'Saiz Fail Terlalu Besar', 'Sila pilih fail yang bersaiz kurang daripada 10MB.');
-                fileInput.value = '';
-                uploadPlaceholder.classList.remove('hidden');
-                fileSelectedPreview.classList.add('hidden');
-                return;
-            }
-            selectedFileName.textContent = file.name;
-            selectedFileSize.textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
-            uploadPlaceholder.classList.add('hidden');
-            fileSelectedPreview.classList.remove('hidden');
-        });
 
-        function fileToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result.split(',')[1]);
-                reader.onerror = error => reject(error);
-                reader.readAsDataURL(file);
+            exercises.forEach((ex, index) => {
+                const count = submissions.filter(s => s.tugasan === ex).length;
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl bg-purple-50/70 border-2 border-brand-purple/20 hover:border-brand-purple transition-all";
+                div.innerHTML = `
+                    <div class="overflow-hidden">
+                        <p class="text-xs font-extrabold text-brand-purple truncate" title="${ex}">${ex}</p>
+                        <p class="text-[11px] font-semibold text-slate-500 mt-0.5">
+                            <i class="fa-solid fa-file-circle-check text-emerald-600 mr-1"></i>${count} penghantaran
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                        <button onclick="openEditModal(${index})" class="p-1.5 rounded-lg bg-white hover:bg-brand-yellow text-brand-purple border border-brand-purple/30" title="Edit Nama Latihan">
+                            <i class="fa-solid fa-pen text-[11px]"></i>
+                        </button>
+                        <button onclick="deleteExercise(${index})" class="p-1.5 rounded-lg bg-white hover:bg-rose-500 hover:text-white text-rose-500 border border-rose-200" title="Padam">
+                            <i class="fa-solid fa-trash text-[11px]"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
             });
         }
 
-        function showStatus(type, title, message) {
-            const box = document.getElementById('statusBox');
-            const icon = document.getElementById('statusIcon');
-            const titleEl = document.getElementById('statusTitle');
-            const msgEl = document.getElementById('statusMessage');
-
-            box.classList.remove('hidden', 'bg-green-100', 'border-green-700', 'text-green-950', 'bg-red-100', 'border-red-700', 'text-red-950');
-            if (type === 'success') {
-                box.classList.add('bg-green-100', 'border-green-700', 'text-green-950');
-                icon.innerHTML = '<i class="fa-solid fa-circle-check text-green-600"></i>';
-            } else {
-                box.classList.add('bg-red-100', 'border-red-700', 'text-red-950');
-                icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-600"></i>';
-            }
-            titleEl.textContent = title;
-            msgEl.textContent = message;
-            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        function hideStatus() {
-            document.getElementById('statusBox').classList.add('hidden');
-        }
-
-        // Penghantaran Borang (FETCH METHOD POST, MODE NO-CORS)
-        form.addEventListener('submit', async (e) => {
+        function handleAddExercise(e) {
             e.preventDefault();
-            hideStatus();
+            const input = document.getElementById('new-exercise-input');
+            const val = input.value.trim();
+            if (!val) return;
+            if (exercises.includes(val)) {
+                showToast("Nama latihan ini sudah wujud!", "error");
+                return;
+            }
+            exercises.push(val);
+            input.value = '';
+            saveState();
+            renderExerciseList();
+            populateFilterDropdown();
+            updateStats();
+            showToast("Latihan baru ditambah! Klik 'Kemaskini Senarai ke Google Form' untuk sync.", "success");
+        }
 
-            const scriptUrl = getScriptUrl();
-            if (!scriptUrl) {
-                showStatus('error', 'Integrasi Belum Ditetapkan', 'URL Google Apps Script belum ditetapkan. Sila buka Dashboard Pensyarah (Tab 4) dan simpan URL Web App.');
+        function openEditModal(index) {
+            document.getElementById('edit-index').value = index;
+            document.getElementById('edit-title-input').value = exercises[index];
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEditedExercise() {
+            const idx = parseInt(document.getElementById('edit-index').value);
+            const newTitle = document.getElementById('edit-title-input').value.trim();
+            const oldTitle = exercises[idx];
+
+            if (!newTitle) return;
+            exercises[idx] = newTitle;
+
+            submissions.forEach(s => {
+                if (s.tugasan === oldTitle) s.tugasan = newTitle;
+            });
+
+            saveState();
+            closeEditModal();
+            renderExerciseList();
+            populateFilterDropdown();
+            renderTable();
+            showToast("Nama latihan dikemas kini!", "success");
+        }
+
+        function deleteExercise(index) {
+            exercises.splice(index, 1);
+            saveState();
+            renderExerciseList();
+            populateFilterDropdown();
+            updateStats();
+            showToast("Latihan dipadam daripada senarai.", "info");
+        }
+
+        // PENAPIS & JADUAL DOKUMEN PELAJAR
+        function populateFilterDropdown() {
+            const select = document.getElementById('filter-exercise');
+            const current = select.value;
+            select.innerHTML = '<option value="ALL">-- Semua Latihan / Tugasan --</option>';
+            
+            const uniqueTitles = new Set([...exercises, ...submissions.map(s => s.tugasan)]);
+            uniqueTitles.forEach(title => {
+                if (!title) return;
+                const opt = document.createElement('option');
+                opt.value = title;
+                opt.textContent = title;
+                select.appendChild(opt);
+            });
+
+            if ([...uniqueTitles].includes(current)) select.value = current;
+        }
+
+        function setStatusFilter(status) {
+            currentStatusFilter = status;
+            ['ALL', 'PENDING', 'VERIFIED'].forEach(key => {
+                const btn = document.getElementById(`filter-btn-${key}`);
+                btn.className = "px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-600 hover:bg-purple-100";
+            });
+            const activeKey = status === 'ALL' ? 'ALL' : (status === 'Belum Disemak' ? 'PENDING' : 'VERIFIED');
+            document.getElementById(`filter-btn-${activeKey}`).className = "px-2.5 py-1 rounded-lg font-extrabold bg-brand-purple text-white";
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('submissions-tbody');
+            const exFilter = document.getElementById('filter-exercise').value;
+            const search = document.getElementById('search-input').value.toLowerCase().trim();
+
+            const filtered = submissions.filter(s => {
+                const matchEx = (exFilter === "ALL") || (s.tugasan === exFilter);
+                const matchStatus = (currentStatusFilter === "ALL") || (s.status === currentStatusFilter);
+                const matchSearch = s.nama.toLowerCase().includes(search) || 
+                                    s.noDaftar.toLowerCase().includes(search) || 
+                                    s.kelas.toLowerCase().includes(search);
+                return matchEx && matchStatus && matchSearch;
+            });
+
+            document.getElementById('table-summary').textContent = `Memaparkan ${filtered.length} daripada ${submissions.length} rekod penghantaran`;
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-400 font-medium">
+                            <i class="fa-solid fa-inbox text-3xl mb-2 block opacity-50"></i>
+                            Tiada dokumen pelajar ditemui untuk tapisan semasa.
+                        </td>
+                    </tr>
+                `;
                 return;
             }
 
-            const file = fileInput.files[0];
-            if (!file) {
-                showStatus('error', 'Dokumen Diperlukan', 'Sila pilih fail dokumen untuk dimuat naik sebelum menghantar.');
+            filtered.forEach(sub => {
+                const isVerified = sub.status === "Disemak";
+                const badge = isVerified
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300"><i class="fa-solid fa-check"></i> Disemak</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300"><i class="fa-solid fa-clock"></i> Belum Semak</span>`;
+
+                const docButton = sub.fileUrl
+                    ? `<a href="${sub.fileUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 font-bold text-xs transition-colors">
+                         <i class="fa-brands fa-google-drive text-blue-600"></i> Buka Fail
+                       </a>`
+                    : `<span class="text-xs text-slate-400 italic">Tiada fail</span>`;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-purple-50/40 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-3 px-3.5">
+                        <p class="font-extrabold text-brand-purple text-xs sm:text-sm">${sub.nama}</p>
+                        <p class="text-[11px] font-bold text-slate-500">${sub.noDaftar}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${sub.timestamp}</p>
+                    </td>
+                    <td class="py-3 px-3.5">
+                        <span class="px-2 py-1 rounded-lg bg-purple-100 text-brand-purple font-extrabold text-xs">${sub.kelas}</span>
+                    </td>
+                    <td class="py-3 px-3.5">
+                        <span class="font-bold text-slate-700 text-xs">${sub.tugasan}</span>
+                    </td>
+                    <td class="py-3 px-3.5">
+                        ${docButton}
+                    </td>
+                    <td class="py-3 px-3.5 text-center">
+                        ${badge}
+                    </td>
+                    <td class="py-3 px-3.5 text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="toggleStatus('${sub.id}')" 
+                                    class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-all ${isVerified ? 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200' : 'bg-brand-yellow text-brand-purple border-brand-purple hover:bg-yellow-300 shadow-comic-sm btn-push'}">
+                                ${isVerified ? 'Batal' : 'Semak'}
+                            </button>
+                            <button onclick="openDeleteModal('${sub.id}')" 
+                                    class="p-2 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 transition-colors" title="Padam Rekod Pelajar">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function toggleStatus(id) {
+            const sub = submissions.find(s => s.id === id);
+            if (!sub) return;
+
+            const newStatus = (sub.status === "Disemak") ? "Belum Disemak" : "Disemak";
+            sub.status = newStatus;
+            saveState();
+            renderTable();
+            updateStats();
+            showToast(`Status ${sub.nama}: ${newStatus}`, "success");
+
+            if (webAppUrl && sub.rowNumber) {
+                try {
+                    await fetch(webAppUrl, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            action: "UPDATE_STATUS",
+                            rowNumber: sub.rowNumber,
+                            newStatus: newStatus
+                        })
+                    });
+                } catch (e) {
+                    console.error("Ralat kemaskini status ke Sheet:", e);
+                }
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('stat-exercises').textContent = exercises.length;
+            document.getElementById('stat-total').textContent = submissions.length;
+            const verified = submissions.filter(s => s.status === "Disemak").length;
+            document.getElementById('stat-verified').textContent = verified;
+            document.getElementById('stat-pending').textContent = submissions.length - verified;
+        }
+
+        function copyFormLink() {
+            const temp = document.createElement('textarea');
+            temp.value = "https://forms.gle/FkwpUsXamYCWCrZA8";
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast("Pautan Google Form pelajar berjaya disalin!", "success");
+        }
+
+        function copyIntegrationScript() {
+            const box = document.getElementById('integration-script-box');
+            box.select();
+            document.execCommand('copy');
+            showToast("Kod Google Apps Script berjaya disalin!", "success");
+        }
+
+        function exportToCSV() {
+            if (submissions.length === 0) {
+                showToast("Tiada rekod untuk dieksport.", "error");
                 return;
             }
+            let csv = "data:text/csv;charset=utf-8,Masa Hantar,Nama Pelajar,No Pendaftaran,Kelas,Tugasan,Pautan Dokumen,Status\n";
+            submissions.forEach(s => {
+                csv += [`"${s.timestamp}"`, `"${s.nama}"`, `"${s.noDaftar}"`, `"${s.kelas}"`, `"${s.tugasan}"`, `"${s.fileUrl}"`, `"${s.status}"`].join(",") + "\n";
+            });
+            const link = document.createElement("a");
+            link.setAttribute("href", encodeURI(csv));
+            link.setAttribute("download", "Laporan_Tugasan_GoogleForm.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Fail CSV berjaya dimuat turun!", "success");
+        }
 
-            submitBtn.disabled = true;
-            submitBtnText.textContent = 'SEDANG MENGHANTAR DOKUMEN...';
+        function showToast(msg, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let style = "bg-brand-purple text-white border-brand-yellow";
+            let icon = "fa-circle-check text-brand-yellow";
+            if (type === "error") { style = "bg-rose-600 text-white border-white"; icon = "fa-triangle-exclamation text-yellow-300"; }
+            if (type === "info") { style = "bg-sky-700 text-white border-white"; icon = "fa-circle-info text-sky-200"; }
 
-            try {
-                const base64Data = await fileToBase64(file);
-                const payload = {
-                    namaPelajar: document.getElementById('namaPelajar').value.trim().toUpperCase(),
-                    noPendaftaran: document.getElementById('noPendaftaran').value.trim().toUpperCase(),
-                    kelas: document.getElementById('kelas').value.trim().toUpperCase() || '-',
-                    latihan: latihanInput.value.trim(),
-                    fileName: file.name,
-                    mimeType: file.type || 'application/octet-stream',
-                    fileBase64: base64Data
-                };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border-2 shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${style}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${msg}</span>`;
+            container.appendChild(toast);
 
-                await fetch(scriptUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                });
-
-                showStatus(
-                    'success',
-                    'BERJAYA DIHANTAR!',
-                    `Terima kasih ${payload.namaPelajar}. Dokumen "${file.name}" bagi ${payload.latihan} telah berjaya direkodkan ke dalam sistem.`
-                );
-
-                form.reset();
-                uploadPlaceholder.classList.remove('hidden');
-                fileSelectedPreview.classList.add('hidden');
-                loadLatihanDropdown();
-
-            } catch (error) {
-                console.error('Ralat penghantaran:', error);
-                showStatus(
-                    'error',
-                    'RALAT PENGHANTARAN',
-                    'Gagal menghantar dokumen ke pelayan. Sila semak sambungan internet anda dan cuba lagi.'
-                );
-            } finally {
-                submitBtn.disabled = false;
-                submitBtnText.textContent = 'HANTAR DOKUMEN SEKARANG';
-            }
-        });
-
-        // Kawalan Modal Log Masuk Admin
-        const adminLoginModal = document.getElementById('adminLoginModal');
-        const adminLoginForm = document.getElementById('adminLoginForm');
-        const adminPasswordInput = document.getElementById('adminPasswordInput');
-        const adminLoginError = document.getElementById('adminLoginError');
-
-        document.getElementById('openAdminLoginBtn').addEventListener('click', () => {
-            adminLoginError.classList.add('hidden');
-            adminPasswordInput.value = '';
-            adminLoginModal.classList.remove('hidden');
-            adminPasswordInput.focus();
-        });
-
-        document.getElementById('closeAdminLoginBtn').addEventListener('click', () => {
-            adminLoginModal.classList.add('hidden');
-        });
-
-        adminLoginForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const savedPass = localStorage.getItem('portal_admin_password') || 'saiful';
-            if (adminPasswordInput.value === savedPass) {
-                sessionStorage.setItem('portal_admin_authenticated', 'true');
-                window.location.href = DASHBOARD_URL;
-            } else {
-                adminLoginError.classList.remove('hidden');
-            }
-        });
-
-        window.addEventListener('DOMContentLoaded', loadLatihanDropdown);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
     </script>
 </body>
 </html>
+```
