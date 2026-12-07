@@ -274,7 +274,12 @@
 
                     <!-- Info Baris & Penapis Status -->
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-slate-100 text-xs">
-                        <span id="table-summary" class="font-bold text-slate-500">Memaparkan 0 rekod</span>
+                        <div class="flex items-center gap-2">
+                            <span id="table-summary" class="font-bold text-slate-500">Memaparkan 0 rekod</span>
+                            <span id="auto-sync-indicator" class="hidden inline-flex items-center gap-1 text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Auto-Sync Live (15s)
+                            </span>
+                        </div>
                         <div class="flex items-center gap-1.5">
                             <button onclick="setStatusFilter('ALL')" id="filter-btn-ALL" class="px-2.5 py-1 rounded-lg font-extrabold bg-brand-purple text-white">Semua</button>
                             <button onclick="setStatusFilter('Belum Disemak')" id="filter-btn-PENDING" class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-600 hover:bg-amber-100">Belum Semak</button>
@@ -522,6 +527,7 @@
         let webAppUrl = localStorage.getItem(STORAGE_API_URL) || "";
         let googleSheetUrl = localStorage.getItem(STORAGE_SHEET_URL) || "";
         let currentStatusFilter = "ALL";
+        let autoSyncInterval = null;
 
         // KOD GOOGLE APPS SCRIPT LENGKAP (BACA, KEMASKINI FORM, TAMBAH PELAJAR, PADAM PELAJAR, STATUS)
         const APPS_SCRIPT_TEMPLATE = `// KOD GOOGLE APPS SCRIPT 2-HALA UNTUK GOOGLE FORM & SHEET ANDA
@@ -647,8 +653,18 @@ function doPost(e) {
 
             if (webAppUrl) {
                 fetchGoogleFormResponses(false);
+                startAutoSync();
             }
         };
+
+        function startAutoSync() {
+            if (autoSyncInterval) clearInterval(autoSyncInterval);
+            if (!webAppUrl) return;
+            document.getElementById('auto-sync-indicator').classList.remove('hidden');
+            autoSyncInterval = setInterval(() => {
+                fetchGoogleFormResponses(false, true);
+            }, 15000);
+        }
 
         function saveState() {
             localStorage.setItem(STORAGE_EXERCISES, JSON.stringify(exercises));
@@ -699,11 +715,14 @@ function doPost(e) {
             updateConnectionBadge();
             closeIntegrationModal();
             fetchGoogleFormResponses(true);
+            startAutoSync();
         }
 
         function clearWebAppUrl() {
             webAppUrl = "";
             googleSheetUrl = "";
+            if (autoSyncInterval) clearInterval(autoSyncInterval);
+            document.getElementById('auto-sync-indicator').classList.add('hidden');
             localStorage.removeItem(STORAGE_API_URL);
             localStorage.removeItem(STORAGE_SHEET_URL);
             document.getElementById('webapp-url-input').value = "";
@@ -711,7 +730,7 @@ function doPost(e) {
             showToast("Sambungan API telah diputuskan.", "info");
         }
 
-        async function fetchGoogleFormResponses(showFeedback = true) {
+        async function fetchGoogleFormResponses(showFeedback = true, isSilentBackground = false) {
             if (!webAppUrl) {
                 if (showFeedback) {
                     showToast("Sila klik 'Sambung Google Form' di atas untuk memasukkan URL Apps Script anda.", "info");
@@ -721,13 +740,14 @@ function doPost(e) {
             }
 
             const icon = document.getElementById('refresh-icon');
-            icon.classList.add('fa-spin');
+            if (!isSilentBackground) icon.classList.add('fa-spin');
 
             try {
                 const response = await fetch(webAppUrl);
                 const data = await response.json();
 
                 if (data.status === "success") {
+                    const prevCount = submissions.length;
                     submissions = data.submissions || [];
                     if (data.sheetUrl) {
                         googleSheetUrl = data.sheetUrl;
@@ -741,15 +761,23 @@ function doPost(e) {
                     populateFilterDropdown();
                     renderTable();
                     updateStats();
-                    if (showFeedback) showToast(`Berjaya menarik ${submissions.length} rekod terkini daripada Google Sheet!`, "success");
-                } else {
+
+                    if (isSilentBackground && submissions.length > prevCount) {
+                        const diff = submissions.length - prevCount;
+                        showToast(`${diff} respons baharu daripada pelajar diterima!`, "success");
+                    } else if (showFeedback) {
+                        showToast(`Berjaya menarik ${submissions.length} rekod terkini daripada Google Sheet!`, "success");
+                    }
+                } else if (!isSilentBackground) {
                     showToast("Ralat membaca data daripada Google Sheet.", "error");
                 }
             } catch (err) {
                 console.error(err);
-                showToast("Gagal berhubung dengan Google Script. Pastikan akses Web App ditetapkan kepada 'Anyone'.", "error");
+                if (!isSilentBackground) {
+                    showToast("Gagal berhubung dengan Google Script. Pastikan akses Web App ditetapkan kepada 'Anyone'.", "error");
+                }
             } finally {
-                icon.classList.remove('fa-spin');
+                if (!isSilentBackground) icon.classList.remove('fa-spin');
             }
         }
 
