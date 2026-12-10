@@ -366,10 +366,10 @@
                     <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950 space-y-1">
                         <p class="font-bold">Langkah Pemasangan (Auto-Kesan Google Form - Tanpa Perlu Set ID):</p>
                         <ol class="list-decimal list-inside space-y-0.5">
-                            <li>Buka Google Form anda (<code class="font-bold">PENGHANTARAN LATIHAN</code>) → tab <strong>Responses</strong> → klik ikon hijau <strong>View in Sheets</strong>.</li>
-                            <li>Di dalam Google Sheet tersebut, klik menu <strong>Extensions → Apps Script</strong>.</li>
+                            <li>Buka Google Form anda (<code class="font-bold">PENGHANTARAN LATIHAN</code>) &rarr; tab <strong>Responses</strong> &rarr; klik ikon hijau <strong>View in Sheets</strong>.</li>
+                            <li>Di dalam Google Sheet tersebut, klik menu <strong>Extensions &rarr; Apps Script</strong>.</li>
                             <li>Padam semua kod asal, tampal kod baharu di bawah (ia terus mengesan Google Form anda secara automatik!).</li>
-                            <li>Klik <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), dan salin URL ke kotak No. 1 di atas.</li>
+                            <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), dan salin URL ke kotak No. 1 di atas.</li>
                         </ol>
                     </div>
 
@@ -495,10 +495,8 @@
         const STORAGE_SHEET_URL = 'gform_dash_sheet_url_v3';
 
         const initialExercises = [
-            "Amali 1: Pengenalan Perkakasan & Keselamatan",
-            "Amali 2: Pemasangan Litar & Pengukuran",
-            "Latihan 1: Analisis Laporan Teknikal",
-            "Tugasan Projek: Dokumentasi Sistem"
+            "Latihan 1 - Physical Quantities",
+            "Latihan 2 - MicroMeter Screw Gauge"
         ];
 
         // Sokongan tambahan jika parameter ?api= dihantar melalui URL
@@ -550,7 +548,7 @@ function doGet(e) {
       nama: String(row[1] || "").toUpperCase(),
       noDaftar: String(row[2] || "").toUpperCase(),
       kelas: String(row[3] || "-").toUpperCase(),
-      tugasan: String(row[4] || "-"),
+      tugasan: String(row[4] || "-").trim(),
       fileUrl: String(row[5] || ""),
       status: String(row[statusColIndex] || "Belum Disemak")
     });
@@ -750,9 +748,14 @@ function doPost(e) {
                         googleSheetUrl = data.sheetUrl;
                         localStorage.setItem(STORAGE_SHEET_URL, googleSheetUrl);
                     }
-                    if (data.formExercises && data.formExercises.length > 0) {
-                        exercises = data.formExercises;
-                    }
+
+                    // PEMBETULAN: Gabungkan pilihan dari Google Form + Rekod Pelajar + Senarai Tempatan
+                    // Supaya latihan yang sudah ditambah atau sudah dihantar pelajar tidak hilang
+                    const fromForm = Array.isArray(data.formExercises) ? data.formExercises.map(x => String(x).trim()).filter(Boolean) : [];
+                    const fromSubmissions = submissions.map(s => String(s.tugasan || "").trim()).filter(t => t && t !== "-");
+                    const mergedSet = new Set([...fromForm, ...fromSubmissions, ...exercises]);
+                    exercises = Array.from(mergedSet);
+
                     saveState();
                     renderExerciseList();
                     populateFilterDropdown();
@@ -801,7 +804,7 @@ function doPost(e) {
                 if (res.status === "success") {
                     showToast("Senarai latihan dalam Google Form berjaya dikemas kini!", "success");
                 } else {
-                    showToast(res.message || "Gagal mengemas kini Google Form.", "error");
+                    showToast(res.message || "Gagal mengemas kini Google Form. Sila luluskan kebenaran FormApp dalam Apps Script.", "error");
                 }
             } catch (err) {
                 showToast("Permintaan dihantar. Sila semak Google Form anda.", "info");
@@ -942,7 +945,7 @@ function doPost(e) {
             }
 
             exercises.forEach((ex, index) => {
-                const count = submissions.filter(s => s.tugasan === ex).length;
+                const count = submissions.filter(s => String(s.tugasan || "").trim() === String(ex).trim()).length;
                 const div = document.createElement('div');
                 div.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl bg-purple-50/70 border-2 border-brand-purple/20 hover:border-brand-purple transition-all";
                 div.innerHTML = `
@@ -1034,7 +1037,7 @@ function doPost(e) {
             
             const uniqueTitles = new Set([...exercises, ...submissions.map(s => s.tugasan)]);
             uniqueTitles.forEach(title => {
-                if (!title) return;
+                if (!title || title === "-") return;
                 const opt = document.createElement('option');
                 opt.value = title;
                 opt.textContent = title;
@@ -1074,7 +1077,7 @@ function doPost(e) {
             }
 
             const filtered = submissions.filter(s => {
-                const matchEx = (exFilter === "ALL") || (s.tugasan === exFilter);
+                const matchEx = (exFilter === "ALL") || (String(s.tugasan || "").trim() === String(exFilter).trim());
                 const matchStatus = (currentStatusFilter === "ALL") || (s.status === currentStatusFilter);
                 const matchSearch = s.nama.toLowerCase().includes(search) || 
                                     s.noDaftar.toLowerCase().includes(search) || 
