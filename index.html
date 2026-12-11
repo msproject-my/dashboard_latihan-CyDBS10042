@@ -823,24 +823,90 @@ function doPost(e) {
 
             try {
                 const response = await fetch(webAppUrl, {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        action: "UPDATE_FORM_EXERCISES",
-                        exercises: exercises
-                    })
+                    method: 'GET',
+                    redirect: 'follow'
                 });
-                const res = await response.json();
-                if (res.status === "success") {
-                    hasUnsavedExercises = false;
-                    showToast("Senarai latihan dalam Google Form berjaya dikemas kini!", "success");
-                } else {
-                    showToast(res.message || "Gagal mengemas kini Google Form.", "error");
-                }
+                const data = await response.json();
+                handleFetchedData(data, showFeedback, isSilentBackground);
             } catch (err) {
-                showToast("Permintaan dihantar. Sila semak Google Form anda.", "info");
+                // Fallback automatik menggunakan JSONP jika persekitaran preview/sandbox menyekat CORS fetch()
+                try {
+                    const data = await fetchViaJsonp(webAppUrl);
+                    handleFetchedData(data, showFeedback, isSilentBackground);
+                } catch (jsonpErr) {
+                    console.warn("Sambungan API tidak dapat dicapai dalam mod semasa:", err);
+                    if (!isSilentBackground && showFeedback) {
+                        showToast("Tidak dapat mencapai Google Script (Mod Luar Talian / Sekatan Pratonton).", "info");
+                    }
+                }
             } finally {
-                btn.innerHTML = originalHTML;
-                btn.disabled = false;
+                if (!isSilentBackground) icon.classList.remove('fa-spin');
+            }
+        }
+
+        function fetchViaJsonp(url) {
+            return new Promise((resolve, reject) => {
+                const callbackName = 'gsCallback_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+                const script = document.createElement('script');
+                const timeoutId = setTimeout(() => {
+                    cleanup();
+                    reject(new Error('JSONP timeout'));
+                }, 8000);
+
+                function cleanup() {
+                    clearTimeout(timeoutId);
+                    delete window[callbackName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[callbackName] = function(data) {
+                    cleanup();
+                    resolve(data);
+                };
+
+                script.onerror = function() {
+                    cleanup();
+                    reject(new Error('JSONP script error'));
+                };
+
+                const separator = url.includes('?') ? '&' : '?';
+                script.src = `${url}${separator}callback=${callbackName}`;
+                document.body.appendChild(script);
+            });
+        }
+
+        function handleFetchedData(data, showFeedback, isSilentBackground) {
+            if (data && data.status === "success") {
+                const prevCount = submissions.length;
+                submissions = data.submissions || [];
+                if (data.sheetUrl) {
+                    googleSheetUrl = data.sheetUrl;
+                    localStorage.setItem(STORAGE_SHEET_URL, googleSheetUrl);
+                }
+                if (!isSilentBackground && !hasUnsavedExercises) {
+                    if (data.formExercises && data.formExercises.length > 0) {
+                        exercises = data.formExercises;
+                    } else if (submissions.length > 0) {
+                        const extractedExercises = [...new Set(submissions.map(s => s.tugasan).filter(t => t && t !== "-"))];
+                        if (extractedExercises.length > 0) {
+                            exercises = extractedExercises;
+                        }
+                    }
+                }
+                saveState();
+                renderExerciseList();
+                populateFilterDropdown();
+                renderTable();
+                updateStats();
+
+                if (isSilentBackground && submissions.length > prevCount) {
+                    const diff = submissions.length - prevCount;
+                    showToast(`${diff} respons baharu daripada pelajar diterima!`, "success");
+                } else if (showFeedback) {
+                    showToast(`Berjaya menarik ${submissions.length} rekod terkini daripada Google Sheet!`, "success");
+                }
+            } else if (!isSilentBackground && showFeedback) {
+                showToast("Ralat membaca data daripada Google Sheet.", "error");
             }
         }
 
