@@ -773,8 +773,16 @@ function doPost(e) {
                         localStorage.setItem(STORAGE_SHEET_URL, googleSheetUrl);
                     }
                     // Hanya tarik senarai latihan dari Google Form jika pengguna tidak sedang menambah/mengedit latihan secara manual
-                    if (!isSilentBackground && !hasUnsavedExercises && data.formExercises && data.formExercises.length > 0) {
-                        exercises = data.formExercises;
+                    if (!isSilentBackground && !hasUnsavedExercises) {
+                        if (data.formExercises && data.formExercises.length > 0) {
+                            exercises = data.formExercises;
+                        } else if (submissions.length > 0) {
+                            // Jika Apps Script belum kembalikan senarai dropdown form, ekstrak unik dari rekod pelajar sebenar
+                            const extractedExercises = [...new Set(submissions.map(s => s.tugasan).filter(t => t && t !== "-"))];
+                            if (extractedExercises.length > 0) {
+                                exercises = extractedExercises;
+                            }
+                        }
                     }
                     saveState();
                     renderExerciseList();
