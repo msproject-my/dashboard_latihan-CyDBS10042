@@ -103,13 +103,13 @@
         <!-- Status Sambungan Google Sheet / Apps Script -->
         <div class="flex items-center gap-2">
             <div id="sync-status-badge" class="inline-flex items-center gap-2 bg-white/95 px-3.5 py-1.5 rounded-full border-2 border-brand-purple text-xs font-extrabold text-brand-purple shadow-comic-sm">
-                <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span id="sync-status-text">Disambung ke Google Sheet Live</span>
+                <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span id="sync-status-text">Mod Demo (Belum Sambung API)</span>
             </div>
             <button onclick="openIntegrationModal()" 
                     class="inline-flex items-center gap-2 bg-gradient-to-b from-brand-yellow to-brand-amber text-brand-purple font-extrabold text-xs sm:text-sm px-4 py-2 rounded-full border-2 border-brand-purple shadow-comic-sm btn-push">
                 <i class="fa-solid fa-plug"></i>
-                <span>Tetapan API</span>
+                <span>Sambung Google Form</span>
             </button>
         </div>
     </header>
@@ -274,8 +274,8 @@
                     <!-- Info Baris & Penapis Status -->
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-slate-100 text-xs">
                         <div class="flex items-center gap-2">
-                            <span id="table-summary" class="font-bold text-slate-500">Memuatkan rekod...</span>
-                            <span id="auto-sync-indicator" class="inline-flex items-center gap-1 text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+                            <span id="table-summary" class="font-bold text-slate-500">Memaparkan 0 rekod</span>
+                            <span id="auto-sync-indicator" class="hidden inline-flex items-center gap-1 text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Auto-Sync Live (15s)
                             </span>
                         </div>
@@ -338,10 +338,10 @@
                 <!-- Bahagian A: Masukkan URL Web App Google Apps Script -->
                 <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4 space-y-3">
                     <label class="block font-extrabold text-brand-purple text-sm">
-                        <i class="fa-solid fa-link text-sky-600 mr-1"></i> 1. URL Web App Google Apps Script Anda (Sudah Ditetapkan Secara Kekal):
+                        <i class="fa-solid fa-link text-sky-600 mr-1"></i> 1. Masukkan URL Web App Google Apps Script Anda:
                     </label>
                     <p class="text-xs text-slate-600">
-                        URL ini telah disimpan sebagai tetapan lalai dalam kod dashboard. Anda juga boleh menukarnya jika perlu.
+                        Tampal URL Web App daripada Google Apps Script untuk membolehkan dashboard ini <strong>menarik rekod pelajar sebenar</strong>, <strong>menambah/memadam rekod</strong>, dan <strong>mengemas kini senarai tugasan Google Form</strong>.
                     </p>
                     <div class="flex flex-col sm:flex-row gap-2">
                         <input type="url" id="webapp-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
@@ -356,7 +356,7 @@
                 <div class="space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="font-extrabold text-brand-purple text-sm">
-                            <i class="fa-solid fa-code text-brand-purpleLight mr-1"></i> 2. Kod Google Apps Script (Rujukan):
+                            <i class="fa-solid fa-code text-brand-purpleLight mr-1"></i> 2. Kod Google Apps Script (Pasang di Google Sheet Respons Anda):
                         </span>
                         <button onclick="copyIntegrationScript()" class="px-3 py-1.5 rounded-lg bg-brand-purple text-white hover:bg-brand-purpleLight font-bold text-xs flex items-center gap-1.5">
                             <i class="fa-regular fa-copy text-brand-yellow"></i> Salin Kod Script
@@ -379,7 +379,7 @@
             </div>
 
             <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-between items-center">
-                <button onclick="resetToDefaultWebAppUrl()" class="text-xs font-bold text-sky-700 hover:underline">Pulihkan URL Lalai</button>
+                <button onclick="clearWebAppUrl()" class="text-xs font-bold text-rose-600 hover:underline">Putuskan Sambungan API</button>
                 <button onclick="closeIntegrationModal()" class="px-5 py-2 rounded-xl bg-brand-purple text-white font-bold text-xs sm:text-sm">Tutup</button>
             </div>
         </div>
@@ -486,33 +486,51 @@
     <!-- LOGIK JAVASCRIPT DASHBOARD & INTEGRASI GOOGLE FORM                    -->
     <!-- ===================================================================== -->
     <script>
-        // URL WEB APP GOOGLE APPS SCRIPT DITANAM SECARA KEKAL
-        const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwbRqd6bar-orllcUZVnUI4kDu14pPrM1N5T3tsjEJJNGikoMeotFqgyzmPTXrcvXty/exec";
-
         const STORAGE_EXERCISES = 'gform_dash_exercises_v3';
         const STORAGE_SUBMISSIONS = 'gform_dash_submissions_v3';
         const STORAGE_API_URL = 'gform_dash_webapp_url_v3';
         const STORAGE_SHEET_URL = 'gform_dash_sheet_url_v3';
 
+        // URL WEB APP GOOGLE APPS SCRIPT ANDA TELAH DITANAM SECARA KEKAL:
+        const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwbRqd6bar-orllcUZVnUI4kDu14pPrM1N5T3tsjEJJNGikoMeotFqgyzmPTXrcvXty/exec";
+
         const initialExercises = [
-            "Latihan 1 - Physical Quantities",
-            "Latihan 2 - MicroMeter Screw Gauge"
+            "Amali 1: Pengenalan Perkakasan & Keselamatan",
+            "Amali 2: Pemasangan Litar & Pengukuran",
+            "Latihan 1: Analisis Laporan Teknikal",
+            "Tugasan Projek: Dokumentasi Sistem"
         ];
 
-        // Sokongan tambahan jika parameter ?api= dihantar melalui URL
-        const urlParams = new URLSearchParams(window.location.search);
-        const paramApi = urlParams.get('api');
-        if (paramApi && paramApi.startsWith("https://script.google.com/")) {
-            localStorage.setItem(STORAGE_API_URL, paramApi);
-        }
+        const sampleSubmissions = [
+            {
+                id: "ROW-2",
+                timestamp: "07/12/2026 09:15",
+                nama: "AHMAD DANIEL BIN MOHD SAIFUL",
+                noDaftar: "10DEM24F1025",
+                kelas: "DEM 2A",
+                tugasan: "Amali 1: Pengenalan Perkakasan & Keselamatan",
+                fileUrl: "https://drive.google.com/",
+                status: "Disemak"
+            },
+            {
+                id: "ROW-3",
+                timestamp: "07/12/2026 10:42",
+                nama: "NURUL AISYAH BINTI ZULKIFLI",
+                noDaftar: "10DEM24F1012",
+                kelas: "DEM 2A",
+                tugasan: "Amali 2: Pemasangan Litar & Pengukuran",
+                fileUrl: "https://drive.google.com/",
+                status: "Belum Disemak"
+            }
+        ];
 
         let exercises = JSON.parse(localStorage.getItem(STORAGE_EXERCISES)) || [...initialExercises];
-        let submissions = JSON.parse(localStorage.getItem(STORAGE_SUBMISSIONS)) || [];
-        let webAppUrl = paramApi || localStorage.getItem(STORAGE_API_URL) || DEFAULT_WEBAPP_URL;
+        let submissions = JSON.parse(localStorage.getItem(STORAGE_SUBMISSIONS)) || [...sampleSubmissions];
+        let webAppUrl = localStorage.getItem(STORAGE_API_URL) || DEFAULT_WEBAPP_URL;
         let googleSheetUrl = localStorage.getItem(STORAGE_SHEET_URL) || "";
         let currentStatusFilter = "ALL";
         let autoSyncInterval = null;
-        let isInitialLoading = true;
+        let hasUnsavedExercises = false;
 
         // KOD GOOGLE APPS SCRIPT LENGKAP (AUTO-KESAN GOOGLE FORM DARI SHEET)
         const APPS_SCRIPT_TEMPLATE = `// KOD GOOGLE APPS SCRIPT 2-HALA AUTOMATIK (TANPA PERLU SET FORM_ID MANUAL)
@@ -548,7 +566,7 @@ function doGet(e) {
       nama: String(row[1] || "").toUpperCase(),
       noDaftar: String(row[2] || "").toUpperCase(),
       kelas: String(row[3] || "-").toUpperCase(),
-      tugasan: String(row[4] || "-").trim(),
+      tugasan: String(row[4] || "-"),
       fileUrl: String(row[5] || ""),
       status: String(row[statusColIndex] || "Belum Disemak")
     });
@@ -676,7 +694,7 @@ function doPost(e) {
             if (googleSheetUrl) {
                 window.open(googleSheetUrl, '_blank', 'noopener,noreferrer');
             } else {
-                showToast("Membuka Google Sheets...", "info");
+                showToast("Sila sambungkan URL Web App terlebih dahulu atau buka Google Sheet daripada tab Responses Google Form anda.", "info");
                 window.open("https://docs.google.com/spreadsheets/", '_blank', 'noopener,noreferrer');
             }
         }
@@ -689,7 +707,7 @@ function doPost(e) {
                 text.textContent = "Disambung ke Google Sheet Live";
             } else {
                 dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
-                text.textContent = "Tiada Sambungan API";
+                text.textContent = "Mod Demo (Belum Sambung API)";
             }
         }
 
@@ -719,18 +737,26 @@ function doPost(e) {
             startAutoSync();
         }
 
-        function resetToDefaultWebAppUrl() {
-            webAppUrl = DEFAULT_WEBAPP_URL;
-            localStorage.setItem(STORAGE_API_URL, webAppUrl);
-            document.getElementById('webapp-url-input').value = webAppUrl;
+        function clearWebAppUrl() {
+            webAppUrl = "";
+            googleSheetUrl = "";
+            if (autoSyncInterval) clearInterval(autoSyncInterval);
+            document.getElementById('auto-sync-indicator').classList.add('hidden');
+            localStorage.removeItem(STORAGE_API_URL);
+            localStorage.removeItem(STORAGE_SHEET_URL);
+            document.getElementById('webapp-url-input').value = "";
             updateConnectionBadge();
-            fetchGoogleFormResponses(true);
-            startAutoSync();
-            showToast("URL Web App lalai dipulihkan!", "success");
+            showToast("Sambungan API telah diputuskan.", "info");
         }
 
         async function fetchGoogleFormResponses(showFeedback = true, isSilentBackground = false) {
-            if (!webAppUrl) return;
+            if (!webAppUrl) {
+                if (showFeedback) {
+                    showToast("Sila klik 'Sambung Google Form' di atas untuk memasukkan URL Apps Script anda.", "info");
+                    openIntegrationModal();
+                }
+                return;
+            }
 
             const icon = document.getElementById('refresh-icon');
             if (!isSilentBackground) icon.classList.add('fa-spin');
@@ -739,8 +765,6 @@ function doPost(e) {
                 const response = await fetch(webAppUrl);
                 const data = await response.json();
 
-                isInitialLoading = false;
-
                 if (data.status === "success") {
                     const prevCount = submissions.length;
                     submissions = data.submissions || [];
@@ -748,14 +772,10 @@ function doPost(e) {
                         googleSheetUrl = data.sheetUrl;
                         localStorage.setItem(STORAGE_SHEET_URL, googleSheetUrl);
                     }
-
-                    // PEMBETULAN: Gabungkan pilihan dari Google Form + Rekod Pelajar + Senarai Tempatan
-                    // Supaya latihan yang sudah ditambah atau sudah dihantar pelajar tidak hilang
-                    const fromForm = Array.isArray(data.formExercises) ? data.formExercises.map(x => String(x).trim()).filter(Boolean) : [];
-                    const fromSubmissions = submissions.map(s => String(s.tugasan || "").trim()).filter(t => t && t !== "-");
-                    const mergedSet = new Set([...fromForm, ...fromSubmissions, ...exercises]);
-                    exercises = Array.from(mergedSet);
-
+                    // Hanya tarik senarai latihan dari Google Form jika pengguna tidak sedang menambah/mengedit latihan secara manual
+                    if (!isSilentBackground && !hasUnsavedExercises && data.formExercises && data.formExercises.length > 0) {
+                        exercises = data.formExercises;
+                    }
                     saveState();
                     renderExerciseList();
                     populateFilterDropdown();
@@ -769,12 +789,9 @@ function doPost(e) {
                         showToast(`Berjaya menarik ${submissions.length} rekod terkini daripada Google Sheet!`, "success");
                     }
                 } else if (!isSilentBackground) {
-                    renderTable();
                     showToast("Ralat membaca data daripada Google Sheet.", "error");
                 }
             } catch (err) {
-                isInitialLoading = false;
-                renderTable();
                 console.error(err);
                 if (!isSilentBackground) {
                     showToast("Gagal berhubung dengan Google Script. Pastikan akses Web App ditetapkan kepada 'Anyone'.", "error");
@@ -785,7 +802,11 @@ function doPost(e) {
         }
 
         async function pushExercisesToGoogleForm() {
-            if (!webAppUrl) return;
+            if (!webAppUrl) {
+                showToast("Sila sambungkan URL Google Apps Script terlebih dahulu!", "info");
+                openIntegrationModal();
+                return;
+            }
 
             const btn = document.getElementById('btn-push-gform');
             const originalHTML = btn.innerHTML;
@@ -802,9 +823,10 @@ function doPost(e) {
                 });
                 const res = await response.json();
                 if (res.status === "success") {
+                    hasUnsavedExercises = false;
                     showToast("Senarai latihan dalam Google Form berjaya dikemas kini!", "success");
                 } else {
-                    showToast(res.message || "Gagal mengemas kini Google Form. Sila luluskan kebenaran FormApp dalam Apps Script.", "error");
+                    showToast(res.message || "Gagal mengemas kini Google Form.", "error");
                 }
             } catch (err) {
                 showToast("Permintaan dihantar. Sila semak Google Form anda.", "info");
@@ -945,7 +967,7 @@ function doPost(e) {
             }
 
             exercises.forEach((ex, index) => {
-                const count = submissions.filter(s => String(s.tugasan || "").trim() === String(ex).trim()).length;
+                const count = submissions.filter(s => s.tugasan === ex).length;
                 const div = document.createElement('div');
                 div.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl bg-purple-50/70 border-2 border-brand-purple/20 hover:border-brand-purple transition-all";
                 div.innerHTML = `
@@ -978,6 +1000,7 @@ function doPost(e) {
                 return;
             }
             exercises.push(val);
+            hasUnsavedExercises = true;
             input.value = '';
             saveState();
             renderExerciseList();
@@ -1007,6 +1030,7 @@ function doPost(e) {
 
             if (!newTitle) return;
             exercises[idx] = newTitle;
+            hasUnsavedExercises = true;
 
             submissions.forEach(s => {
                 if (s.tugasan === oldTitle) s.tugasan = newTitle;
@@ -1022,11 +1046,12 @@ function doPost(e) {
 
         function deleteExercise(index) {
             exercises.splice(index, 1);
+            hasUnsavedExercises = true;
             saveState();
             renderExerciseList();
             populateFilterDropdown();
             updateStats();
-            showToast("Latihan dipadam daripada senarai.", "info");
+            showToast("Latihan dipadam daripada senarai. Klik 'Kemaskini Senarai ke Google Form'.", "info");
         }
 
         // PENAPIS & JADUAL DOKUMEN PELAJAR
@@ -1037,7 +1062,7 @@ function doPost(e) {
             
             const uniqueTitles = new Set([...exercises, ...submissions.map(s => s.tugasan)]);
             uniqueTitles.forEach(title => {
-                if (!title || title === "-") return;
+                if (!title) return;
                 const opt = document.createElement('option');
                 opt.value = title;
                 opt.textContent = title;
@@ -1063,21 +1088,8 @@ function doPost(e) {
             const exFilter = document.getElementById('filter-exercise').value;
             const search = document.getElementById('search-input').value.toLowerCase().trim();
 
-            if (isInitialLoading && submissions.length === 0) {
-                document.getElementById('table-summary').textContent = "Menyambung ke Google Sheet...";
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="6" class="py-10 text-center text-brand-purple font-bold">
-                            <i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block text-brand-purpleLight"></i>
-                            Sedang memuat turun rekod pelajar terkini daripada Google Sheet...
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
-
             const filtered = submissions.filter(s => {
-                const matchEx = (exFilter === "ALL") || (String(s.tugasan || "").trim() === String(exFilter).trim());
+                const matchEx = (exFilter === "ALL") || (s.tugasan === exFilter);
                 const matchStatus = (currentStatusFilter === "ALL") || (s.status === currentStatusFilter);
                 const matchSearch = s.nama.toLowerCase().includes(search) || 
                                     s.noDaftar.toLowerCase().includes(search) || 
