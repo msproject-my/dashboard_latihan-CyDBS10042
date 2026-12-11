@@ -762,50 +762,64 @@ function doPost(e) {
             if (!isSilentBackground) icon.classList.add('fa-spin');
 
             try {
-                const response = await fetch(webAppUrl);
+                const response = await fetch(webAppUrl, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
                 const data = await response.json();
-
-                if (data.status === "success") {
-                    const prevCount = submissions.length;
-                    submissions = data.submissions || [];
-                    if (data.sheetUrl) {
-                        googleSheetUrl = data.sheetUrl;
-                        localStorage.setItem(STORAGE_SHEET_URL, googleSheetUrl);
-                    }
-                    // Hanya tarik senarai latihan dari Google Form jika pengguna tidak sedang menambah/mengedit latihan secara manual
-                    if (!isSilentBackground && !hasUnsavedExercises) {
-                        if (data.formExercises && data.formExercises.length > 0) {
-                            exercises = data.formExercises;
-                        } else if (submissions.length > 0) {
-                            // Jika Apps Script belum kembalikan senarai dropdown form, ekstrak unik dari rekod pelajar sebenar
-                            const extractedExercises = [...new Set(submissions.map(s => s.tugasan).filter(t => t && t !== "-"))];
-                            if (extractedExercises.length > 0) {
-                                exercises = extractedExercises;
-                            }
-                        }
-                    }
-                    saveState();
-                    renderExerciseList();
-                    populateFilterDropdown();
-                    renderTable();
-                    updateStats();
-
-                    if (isSilentBackground && submissions.length > prevCount) {
-                        const diff = submissions.length - prevCount;
-                        showToast(`${diff} respons baharu daripada pelajar diterima!`, "success");
-                    } else if (showFeedback) {
-                        showToast(`Berjaya menarik ${submissions.length} rekod terkini daripada Google Sheet!`, "success");
-                    }
-                } else if (!isSilentBackground) {
-                    showToast("Ralat membaca data daripada Google Sheet.", "error");
-                }
+                handleFetchedData(data, showFeedback, isSilentBackground);
             } catch (err) {
-                console.error(err);
-                if (!isSilentBackground) {
-                    showToast("Gagal berhubung dengan Google Script. Pastikan akses Web App ditetapkan kepada 'Anyone'.", "error");
+                try {
+                    const data = await fetchViaJsonp(webAppUrl);
+                    handleFetchedData(data, showFeedback, isSilentBackground);
+                } catch (jsonpErr) {
+                    console.warn("Sambungan API tidak dapat dicapai dalam mod semasa:", err);
+                    if (!isSilentBackground && showFeedback) {
+                        showToast("Tidak dapat mencapai Google Script. Pastikan akses Web App ditetapkan kepada 'Anyone'.", "info");
+                    }
                 }
             } finally {
                 if (!isSilentBackground) icon.classList.remove('fa-spin');
+            }
+        }
+
+        async function pushExercisesToGoogleForm() {
+            if (!webAppUrl) {
+                showToast("Sila sambungkan URL Google Apps Script terlebih dahulu!", "info");
+                openIntegrationModal();
+                return;
+            }
+
+            const btn = document.getElementById('btn-push-gform');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Mengemas kini Google Form...</span>`;
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(webAppUrl, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify({
+                        action: "UPDATE_FORM_EXERCISES",
+                        exercises: exercises
+                    })
+                });
+                const result = await response.json();
+                if (result.status === "success") {
+                    hasUnsavedExercises = false;
+                    showToast("Senarai latihan dalam Google Form berjaya dikemas kini!", "success");
+                } else {
+                    showToast(result.message || "Gagal mengemas kini Google Form.", "error");
+                }
+            } catch (err) {
+                console.error("Ralat kemaskini Google Form:", err);
+                showToast("Ralat sambungan semasa mengemas kini Google Form. Sila semak deployment Apps Script anda.", "error");
+            } finally {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
             }
         }
 
